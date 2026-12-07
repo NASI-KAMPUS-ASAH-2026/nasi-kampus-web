@@ -1,14 +1,16 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useLocation, useOutletContext } from 'react-router-dom';
+import { useLocation, useOutletContext, useNavigate } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { rupiah, formatDate, formatDateShort } from '../../utils/format';
 import { AdminStatusBadge, PaymentBadge } from '../../components/ui/Badges';
 import { ADMIN_ORDER_STATUSES, ADMIN_PAYMENT_STATUSES } from '../../data/adminDummyData';
 import { products } from '../../data/products';
+import { updateOrderStatus } from '../../services/api';
 
 export default function AdminOrders() {
-  const { orders, setOrders } = useOutletContext();
+  const { orders, setOrders, refreshOrders } = useOutletContext();
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Filter & Search states
   const [search, setSearch] = useState('');
@@ -76,7 +78,15 @@ export default function AdminOrders() {
   }, [orders, search, statusFilter, paymentFilter, orderDateFilter, pickupDateFilter]);
 
   // Handlers
-  const handleConfirmOrder = () => {
+  const handleConfirmOrder = async () => {
+    if (!activeOrder) return;
+    try {
+      await updateOrderStatus(activeOrder.id, 'Dikonfirmasi', {
+        dpNotes: 'Pesanan telah diterima & dikonfirmasi oleh Admin. Menunggu input DP di menu Pembayaran.',
+      });
+    } catch (err) {
+      console.error('Error confirming order:', err);
+    }
     if (!activeOrder) return;
     setOrders(prev => prev.map(o => {
       if (o.id !== activeOrder.id) return o;
@@ -92,10 +102,21 @@ export default function AdminOrders() {
         ],
       };
     }));
+    if (refreshOrders) {
+      try { await refreshOrders(); } catch {}
+    }
     setShowConfirmDialog(false);
   };
 
-  const handleRejectOrder = () => {
+  const handleRejectOrder = async () => {
+    if (!activeOrder) return;
+    try {
+      await updateOrderStatus(activeOrder.id, 'Dibatalkan', {
+        dpNotes: `Pesanan ditolak oleh Admin. Alasan: ${rejectReason || 'Tidak ada alasan khusus.'}`,
+      });
+    } catch (err) {
+      console.error('Error rejecting order:', err);
+    }
     if (!activeOrder) return;
     setOrders(prev => prev.map(o => {
       if (o.id !== activeOrder.id) return o;
@@ -111,6 +132,9 @@ export default function AdminOrders() {
         ],
       };
     }));
+    if (refreshOrders) {
+      try { await refreshOrders(); } catch {}
+    }
     setShowRejectDialog(false);
     setRejectReason('');
   };
@@ -535,7 +559,7 @@ export default function AdminOrders() {
 
             <div className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                {activeOrder.status === 'Menunggu Konfirmasi' && (
+                {(activeOrder.status === 'Menunggu Konfirmasi' || activeOrder.status === 'Menunggu Konfirmasi & DP') && (
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button
                       type="button"
@@ -553,6 +577,34 @@ export default function AdminOrders() {
                       <Icon name="close" size={16} /> Tolak Pesanan
                     </button>
                   </div>
+                )}
+                {activeOrder.status === 'Dikonfirmasi' && activeOrder.paymentStatus !== 'Lunas' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ background: '#16a34a', borderColor: '#16a34a', marginRight: 8 }}
+                    onClick={() => {
+                      const targetId = activeOrder.id;
+                      setActiveOrder(null);
+                      navigate('/admin/payments', { state: { openPaymentFor: targetId } });
+                    }}
+                  >
+                    <Icon name="wallet" size={16} /> Input Pembayaran DP &rarr;
+                  </button>
+                )}
+                {activeOrder.paymentStatus === 'DP' && activeOrder.status !== 'Ditolak' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ background: '#0284c7', borderColor: '#0284c7', marginRight: 8 }}
+                    onClick={() => {
+                      const targetId = activeOrder.id;
+                      setActiveOrder(null);
+                      navigate('/admin/payments', { state: { openPaymentFor: targetId } });
+                    }}
+                  >
+                    <Icon name="wallet" size={16} /> Input Pelunasan Sisa Tagihan &rarr;
+                  </button>
                 )}
                 {activeOrder.status === 'Dikonfirmasi' && (
                   <button
@@ -587,7 +639,7 @@ export default function AdminOrders() {
                 Apakah Anda yakin ingin mengonfirmasi pesanan <strong>{activeOrder.id}</strong> atas nama <strong>{activeOrder.customerName}</strong>?
               </p>
               <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-                Pesanan yang dikonfirmasi akan masuk ke dalam antrean produksi Tim Dapur.
+                💡 <strong>Alur Pembayaran:</strong> Setelah pesanan dikonfirmasi, Anda dapat menginput pembayaran uang muka (DP) di menu <strong>Pembayaran</strong> agar pesanan otomatis masuk ke antrean Tim Dapur.
               </p>
             </div>
             <div className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>

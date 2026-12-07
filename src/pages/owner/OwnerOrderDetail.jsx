@@ -1,45 +1,15 @@
-import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { BlockSkeleton, EmptyState, ErrorState } from '../../components/States';
 import { StatusBadge } from '../../components/ui/Badges';
-import { useToast } from '../../components/ui/Toast';
 import { useAsync } from '../../hooks/useAsync';
-import { getOwnerOrder, updateOrderStatus } from '../../services/api';
+import { getOwnerOrder } from '../../services/api';
 import { categoryLabel } from '../../data/products';
-import { ORDER_STATUSES } from '../../data/orderStatus';
 import { formatDate, formatDateTime, rupiah } from '../../utils/format';
 
 export default function OwnerOrderDetail() {
   const { id } = useParams();
   const { data: o, loading, error, reload } = useAsync(() => getOwnerOrder(id), [id]);
-  const { show } = useToast();
-
-  const [newStatus, setNewStatus] = useState('');
-  const [dpAmount, setDpAmount] = useState('');
-  const [dpNotes, setDpNotes] = useState('');
-  const [updating, setUpdating] = useState(false);
-
-  // Inisialisasi form saat data order dimuat
-  const currentStatus = newStatus || (o ? o.status : 'Menunggu Konfirmasi & DP');
-
-  const onUpdateStatus = async (e) => {
-    e.preventDefault();
-    if (!o) return;
-    setUpdating(true);
-    try {
-      await updateOrderStatus(o.id, currentStatus, {
-        dpAmount: dpAmount || o.dpAmount,
-        dpNotes: dpNotes || o.dpNotes,
-      });
-      show(`Status pesanan ${o.id} berhasil diubah menjadi "${currentStatus}".`, { tone: 'success' });
-      reload();
-    } catch (err) {
-      show(err?.message || 'Gagal memperbarui status.', { tone: 'error' });
-    } finally {
-      setUpdating(false);
-    }
-  };
 
   if (loading) return <div className="owner-page"><BlockSkeleton h={380} label="Memuat rincian pesanan" /></div>;
   if (error) return <div className="owner-page"><ErrorState title="Rincian pesanan gagal dimuat" onRetry={reload} /></div>;
@@ -54,6 +24,8 @@ export default function OwnerOrderDetail() {
   }
 
   const totalPortions = (o.lines || []).reduce((s, l) => s + l.qty, 0);
+  const paid = o.dpAmount != null ? Number(o.dpAmount) : (o.totalPaid != null ? Number(o.totalPaid) : 0);
+  const remaining = Math.max(0, o.total - paid);
 
   return (
     <div className="owner-page">
@@ -79,81 +51,61 @@ export default function OwnerOrderDetail() {
         </div>
       </header>
 
-      {/* Panel Pengelolaan Status Pesanan & DP */}
-      <section className="panel owner-status-manage-panel" aria-label="Pengelolaan status pesanan">
+      {/* Panel Status & Pembayaran (Read-Only Pemilik) */}
+      <section className="panel owner-status-manage-panel" aria-label="Informasi status pesanan">
         <div className="manage-head">
           <div>
-            <h2>Perbarui Status Pesanan &amp; Verifikasi DP</h2>
+            <h2>Status &amp; Verifikasi Pembayaran</h2>
             <p className="muted">
-              Pembaruan status di panel ini akan langsung tersinkronisasi ke halaman <strong>Lacak Status Pesanan</strong> yang dipantau oleh pelanggan.
+              Status pesanan dan verifikasi pembayaran dikelola oleh <strong>Admin</strong>. Pemilik hanya memiliki akses pantau (read-only).
             </p>
           </div>
           <StatusBadge status={o.status} />
         </div>
 
-        <form onSubmit={onUpdateStatus} className="status-manage-form">
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="select-status">Ubah Status Pemrosesan</label>
-              <select
-                id="select-status"
-                value={currentStatus}
-                onChange={(e) => setNewStatus(e.target.value)}
-                disabled={updating}
-                className="owner-select"
-              >
-                {ORDER_STATUSES.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {st.id} ({st.short})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="input-dp">Nominal DP Terverifikasi (Rp)</label>
-              <input
-                id="input-dp"
-                type="number"
-                placeholder={o.dpAmount ? String(o.dpAmount) : 'Misal: 150000'}
-                value={dpAmount}
-                onChange={(e) => setDpAmount(e.target.value)}
-                disabled={updating}
-              />
-            </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginTop: 16, padding: '16px 20px', background: 'var(--bg-subtle, rgba(0,0,0,0.03))', borderRadius: 8 }}>
+          <div>
+            <span className="muted" style={{ fontSize: 12, display: 'block' }}>Status Pemrosesan</span>
+            <div style={{ marginTop: 4 }}><StatusBadge status={o.status} /></div>
           </div>
-
-          <div className="field">
-            <label htmlFor="input-dp-notes">Catatan Negosiasi / Pembayaran WhatsApp</label>
-            <input
-              id="input-dp-notes"
-              type="text"
-              placeholder={o.dpNotes || 'Nominal DP transfer sudah diverifikasi, jam jemput 11.30 WITA'}
-              value={dpNotes}
-              onChange={(e) => setDpNotes(e.target.value)}
-              disabled={updating}
-            />
+          <div>
+            <span className="muted" style={{ fontSize: 12, display: 'block' }}>Total Tagihan</span>
+            <strong style={{ fontSize: 16 }}>{rupiah(o.total)}</strong>
           </div>
-
-          <div className="manage-actions">
-            <button type="submit" className="btn btn-primary" disabled={updating}>
-              {updating ? <Icon name="loader" size={18} className="spin" /> : <Icon name="check" size={18} />}
-              <span>Simpan Perubahan Status</span>
-            </button>
-            {o.customer?.phone && (
-              <a
-                href={`https://wa.me/${o.customer.phone}?text=${encodeURIComponent(
-                  `Halo Kak ${o.customer?.name || ''}, mengenai pesanan ${o.id} di Nasi Kampus Samarinda...`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline"
-              >
-                <Icon name="whatsapp" size={16} /> Hubungi Pemesan di WA
-              </a>
-            )}
+          <div>
+            <span className="muted" style={{ fontSize: 12, display: 'block' }}>DP / Terbayar</span>
+            <strong style={{ fontSize: 16, color: paid > 0 ? 'var(--success, #16a34a)' : 'var(--muted)' }}>
+              {paid > 0 ? rupiah(paid) : 'Belum Ada DP'}
+            </strong>
           </div>
-        </form>
+          <div>
+            <span className="muted" style={{ fontSize: 12, display: 'block' }}>Sisa Tagihan</span>
+            <strong style={{ fontSize: 16, color: remaining > 0 ? 'var(--error, #dc2626)' : 'var(--success, #16a34a)' }}>
+              {remaining > 0 ? rupiah(remaining) : 'Lunas'}
+            </strong>
+          </div>
+        </div>
+
+        {o.dpNotes && (
+          <div style={{ marginTop: 14, padding: '10px 14px', background: 'var(--bg-card, #fff)', borderLeft: '4px solid var(--brand)', borderRadius: 4, fontSize: 13 }}>
+            <strong>Catatan Pembayaran dari Admin:</strong> {o.dpNotes}
+          </div>
+        )}
+
+        <div style={{ marginTop: 16, display: 'flex', gap: 10 }}>
+          {o.customer?.phone && (
+            <a
+              href={`https://wa.me/${o.customer.phone}?text=${encodeURIComponent(
+                `Halo Kak ${o.customer?.name || ''}, mengenai pesanan ${o.id} di Nasi Kampus Samarinda...`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline btn-sm"
+            >
+              <Icon name="whatsapp" size={16} /> Hubungi Pemesan di WA
+            </a>
+          )}
+        </div>
       </section>
 
       <div className="owner-detail-grid">
@@ -227,15 +179,15 @@ export default function OwnerOrderDetail() {
               <dt>Tanggal Dibutuhkan</dt>
               <dd><strong>{formatDate(o.orderDate)}</strong></dd>
             </div>
-            {o.dpAmount && (
+            {paid > 0 && (
               <div>
-                <dt>DP Tercatat</dt>
-                <dd><strong>{rupiah(o.dpAmount)}</strong></dd>
+                <dt>DP / Pembayaran</dt>
+                <dd><strong>{rupiah(paid)}</strong></dd>
               </div>
             )}
             {o.dpNotes && (
               <div>
-                <dt>Catatan DP / Negosiasi</dt>
+                <dt>Catatan Pembayaran</dt>
                 <dd>{o.dpNotes}</dd>
               </div>
             )}
@@ -267,4 +219,3 @@ export default function OwnerOrderDetail() {
     </div>
   );
 }
-

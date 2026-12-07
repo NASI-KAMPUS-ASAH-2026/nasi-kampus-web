@@ -5,6 +5,7 @@ import Icon from '../components/Icon';
 import { useTheme } from '../context/ThemeContext';
 import { useScrollToTopOnNavigate } from './CustomerLayout';
 import { adminAuth } from '../services/adminAuth';
+import { getOwnerOrders } from '../services/api';
 import { ADMIN_DUMMY_ORDERS } from '../data/adminDummyData';
 
 const NAV = [
@@ -23,11 +24,24 @@ export default function AdminLayout() {
   const toggleRef = useRef(null);
   useScrollToTopOnNavigate();
 
+  const refreshOrders = async () => {
+    try {
+      const list = await getOwnerOrders();
+      if (Array.isArray(list) && list.length > 0) {
+        setOrders(list);
+      }
+    } catch (err) {
+      console.error('Gagal memuat pesanan:', err);
+    }
+  };
+
   useEffect(() => {
     if (!adminAuth.isAuthenticated()) {
       navigate('/admin/login', { replace: true });
+    } else {
+      refreshOrders();
     }
-  }, [navigate]);
+  }, [pathname, navigate]);
 
   useEffect(() => setDrawerOpen(false), [pathname]);
 
@@ -118,7 +132,7 @@ export default function AdminLayout() {
 
         <main id="admin-main" className="owner-main" tabIndex={-1}>
           <div className="page-transition" key={pathname}>
-            <Outlet context={{ orders, setOrders }} />
+            <Outlet context={{ orders, setOrders, refreshOrders }} />
           </div>
         </main>
       </div>

@@ -1,141 +1,226 @@
-// Lapisan layanan pesanan terpadu (Lacak Pesanan & Dasbor Pemilik).
-import { products, findProduct } from '../data/products';
-import { buildOwnerDemoOrders } from '../data/ownerDemoOrders';
+// Lapisan Layanan API Terintegrasi Backend (Nasi Kampus Samarinda)
 import { CONFIG } from '../config';
-import { shiftISO, todayISO } from '../utils/format';
+import { authHelper } from './authHelper';
+import { products as localProducts, findProduct as findLocalProduct } from '../data/products';
 import { statusMeta } from '../data/orderStatus';
 
-const wait = (ms = CONFIG.mock.latencyMs) => new Promise((r) => setTimeout(r, ms));
-const STORE_KEY = 'nk_orders_store_v2';
+const API_BASE = '/api';
 
-function loadAllOrders() {
-  const today = todayISO();
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {}
-  const initial = buildOwnerDemoOrders(today);
-  saveAllOrders(initial);
-  return initial;
+/**
+ * Helper untuk normalisasi objek order dari format backend ke format yang dibutuhkan UI frontend
+ */
+export function normalizeOrder(o) {
+  if (!o) return null;
+
+  const lines = (o.items || o.lines || []).map((item) => {
+    const qty = Number(item.qty) || 1;
+    const unitPrice = Number(item.unitPrice) || 0;
+    const name = item.productName || item.menuName || item.name || 'Produk';
+    return {
+      productId: item.productId || item.id,
+      name,
+      menuName: name,
+      category: item.category || 'nasi-box',
+      unitPrice,
+      qty,
+      subtotal: Number(item.subtotal) || (qty * unitPrice),
+    };
+  });
+
+  const history = (o.history || []).map((h) => ({
+    status: h.status,
+    at: h.createdAt || h.at,
+    note: h.note || '',
+  }));
+
+  const orderDateStr = o.orderDate
+    ? (typeof o.orderDate === 'string' ? o.orderDate.slice(0, 10) : new Date(o.orderDate).toISOString().slice(0, 10))
+    : new Date().toISOString().slice(0, 10);
+
+  const createdDateStr = o.createdAt
+    ? (typeof o.createdAt === 'string' ? o.createdAt.slice(0, 10) : new Date(o.createdAt).toISOString().slice(0, 10))
+    : orderDateStr;
+
+  const customerName = o.customerName || o.customer?.name || 'Pelanggan Nasi Kampus';
+  const customerPhone = o.customerPhone || o.customer?.phone || '';
+  const total = Number(o.total) || lines.reduce((s, l) => s + l.subtotal, 0);
+  const dpAmount = o.dpAmount != null ? Number(o.dpAmount) : 0;
+
+  let parsedPayments = null;
+  if (o.dpNotes && typeof o.dpNotes === 'string' && o.dpNotes.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(o.dpNotes);
+      if (parsed && Array.isArray(parsed.payments)) {
+        parsedPayments = parsed.payments;
+      }
+    } catch {}
+  }
+
+  const payments = parsedPayments || o.payments || (dpAmount > 0 ? [{
+    date: createdDateStr,
+    amount: dpAmount,
+    method: 'Transfer Bank',
+    recordedBy: 'Admin',
+    notes: o.dpNotes || 'DP'
+  }] : []);
+
+  const totalPaid = o.totalPaid != null
+    ? Number(o.totalPaid)
+    : (parsedPayments
+        ? parsedPayments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0)
+        : dpAmount);
+
+  const paymentStatus = o.paymentStatus || (totalPaid >= total && total > 0 ? 'Lunas' : (totalPaid > 0 ? 'DP' : 'Belum Dibayar'));
+
+  return {
+    ...o,
+    id: o.orderCode || o.id,
+    orderCode: o.orderCode || o.id,
+    customerName,
+    customerPhone,
+    createdDate: createdDateStr,
+    orderDate: orderDateStr,
+    pickupDate: o.pickupDate || orderDateStr,
+    pickupTime: o.pickupTime || '10:00',
+    total,
+    totalPaid,
+    paymentStatus,
+    payments,
+    editHistory: o.editHistory || [],
+    customer: {
+      name: customerName,
+      phone: customerPhone,
+    },
+    customerAlias: customerName,
+    lines,
+    items: lines,
+    history,
+  };
 }
 
-function saveAllOrders(list) {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(list));
-    // Pemicu event kustom untuk pembaruan reaktif lintas komponen
-    window.dispatchEvent(new CustomEvent('nk_orders_updated', { detail: { count: list.length } }));
-  } catch {}
-}
-
-/* ------------------------------ Pelanggan ------------------------------ */
+/* ------------------------------ Pelanggan (Menu & Checkout) ------------------------------ */
 
 export async function getProducts() {
-  await wait();
-  return products.filter((p) => p.available);
+  try {
+    const res = await fetch(`${API_BASE}/products`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+        // Map data gambar dari lokal/backend
+        return data.data.map((p) => {
+          const local = findLocalProduct(p.slug) || {};
+          return {
+            ...p,
+            id: p.slug, // Kompatibilitas dengan route ID /menu/:id di frontend
+            available: p.available ?? true,
+            image: p.image || local.image || null,
+          };
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('Backend API getProducts tidak terjangkau, menggunakan data fallback lokal:', err.message);
+  }
+  return localProducts.filter((p) => p.available);
 }
 
 export async function getProduct(id) {
-  await wait();
-  return findProduct(id);
+  try {
+    const res = await fetch(`${API_BASE}/products/${id}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && data.data) {
+        const p = data.data;
+        const local = findLocalProduct(p.slug) || {};
+        return {
+          ...p,
+          id: p.slug,
+          image: p.image || local.image || null,
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('Backend API getProduct tidak terjangkau, fallback lokal:', err.message);
+  }
+  return findLocalProduct(id);
 }
 
-let submitting = false;
-
 /**
- * Kirim pesanan baru dari checkout pelanggan.
- * Disimpan ke penyimpanan lokal agar dapat dipantau di halaman Lacak Pesanan dan Dasbor Pemilik.
+ * Kirim pesanan baru dari checkout pelanggan ke Backend MySQL
  */
 export async function submitOrder({ customer, items, orderDate, notes }) {
-  if (submitting) throw new Error('Pesanan sedang dikirim. Mohon tunggu.');
-  submitting = true;
   try {
-    await wait(CONFIG.mock.submitLatencyMs);
-
-    const lines = items
-      .map((i) => ({ p: findProduct(i.id), qty: Math.min(CONFIG.order.maxQtyPerItem, Math.max(1, Math.floor(i.qty))) }))
-      .filter((x) => x.p)
-      .map(({ p, qty }) => ({
-        productId: p.id,
-        name: p.name,
-        category: p.category,
-        unitPrice: p.price,
-        qty,
-      }));
-
-    if (!lines.length) throw new Error('Keranjang kosong atau berisi produk yang tidak valid.');
-
-    const now = new Date();
-    const randomHex = Math.random().toString(36).slice(2, 6).toUpperCase();
-    const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const id = `NK-${yearMonth}-${randomHex}`;
-    const total = lines.reduce((s, l) => s + l.unitPrice * l.qty, 0);
-
-    const order = {
-      id,
-      createdAt: now.toISOString(),
-      createdDate: todayISO(),
+    const payload = {
+      customerName: customer?.name || '',
+      customerPhone: customer?.phone || '',
       orderDate,
-      customer: {
-        name: customer?.name || 'Pelanggan Nasi Kampus',
-        phone: customer?.phone || '',
-      },
-      customerAlias: customer?.name || 'Pelanggan Nasi Kampus',
-      status: 'Menunggu Konfirmasi & DP',
-      pickup: 'Ambil Sendiri di Dapur / Outlet Nasi Kampus Samarinda',
-      dpAmount: null,
-      dpNotes: '',
-      lines,
-      total,
       notes: (notes || '').slice(0, CONFIG.order.notesMaxLength),
-      history: [
-        {
-          status: 'Menunggu Konfirmasi & DP',
-          at: now.toISOString(),
-          note: 'Pesanan dibuat di website. Menunggu konfirmasi ketersediaan & pembayaran DP melalui WhatsApp.',
-        },
-      ],
+      items: items.map((i) => ({
+        id: i.id,
+        productId: i.id,
+        qty: i.qty,
+      })),
     };
 
-    const current = loadAllOrders();
-    const updated = [order, ...current];
-    saveAllOrders(updated);
+    const res = await fetch(`${API_BASE}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Gagal mengirim pesanan ke server.');
+    }
+
+    const normalized = normalizeOrder(data.data);
 
     try {
-      localStorage.setItem('nk_last_order_id', order.id);
+      localStorage.setItem('nk_last_order_id', normalized.id);
     } catch {}
 
-    return order;
-  } finally {
-    submitting = false;
+    return normalized;
+  } catch (error) {
+    console.error('Error submitOrder:', error);
+    throw error;
   }
 }
 
-/** Ambil pesanan berdasarkan ID untuk halaman OrderSuccess & Detail */
+/** Ambil pesanan berdasarkan ID/Kode untuk halaman OrderSuccess & Detail */
 export async function getOrder(id) {
-  await wait();
-  const all = loadAllOrders();
-  return all.find((o) => o.id === id) || null;
+  try {
+    const res = await fetch(`${API_BASE}/orders/${id}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && data.data) {
+        return normalizeOrder(data.data);
+      }
+    }
+  } catch (err) {
+    console.error('Error getOrder:', err);
+  }
+  return null;
 }
 
 /**
- * Lacak pesanan berdasarkan Kode Pesanan atau Nomor WhatsApp.
- * Mengembalikan daftar pesanan yang cocok (terurut dari yang terbaru).
+ * Lacak pesanan berdasarkan Kode Pesanan atau Nomor WhatsApp
  */
 export async function trackOrder(query) {
-  await wait();
-  const term = (query || '').trim().toUpperCase();
+  const term = (query || '').trim();
   if (!term) return [];
-  const digits = term.replace(/\D/g, '');
-  const all = loadAllOrders();
 
-  return all.filter((o) => {
-    const idMatch = o.id.toUpperCase().includes(term);
-    const phoneMatch = digits.length >= 4 && o.customer?.phone && o.customer.phone.includes(digits);
-    return idMatch || phoneMatch;
-  });
+  try {
+    const res = await fetch(`${API_BASE}/orders/track?q=${encodeURIComponent(term)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        return data.data.map(normalizeOrder);
+      }
+    }
+  } catch (err) {
+    console.error('Error trackOrder:', err);
+  }
+  return [];
 }
 
 /** Dapatkan ID pesanan terakhir yang dibuat di browser ini */
@@ -154,121 +239,135 @@ export const PERIODS = [
   { id: '30', label: '30 hari', days: 30 },
 ];
 
-const inPeriod = (o, days, today) => o.createdDate > shiftISO(today, -days) && o.createdDate <= today;
-
 /** Filter pesanan dasbor pemilik: { q, status, from, to } */
 export async function getOwnerOrders(filter = {}) {
-  await wait();
-  const q = (filter.q || '').trim().toUpperCase();
-  const all = loadAllOrders();
+  try {
+    const params = new URLSearchParams();
+    if (filter.q) params.set('q', filter.q);
+    if (filter.status && filter.status !== 'all') params.set('status', filter.status);
+    if (filter.from) params.set('from', filter.from);
+    if (filter.to) params.set('to', filter.to);
+    params.set('limit', '100');
 
-  return all.filter((o) => {
-    const qMatch = !q || o.id.includes(q) || (o.customerAlias && o.customerAlias.toUpperCase().includes(q)) || (o.customer?.phone && o.customer.phone.includes(q));
-    const statusMatch = !filter.status || filter.status === 'all' || o.status === filter.status;
-    const fromMatch = !filter.from || o.createdDate >= filter.from;
-    const toMatch = !filter.to || o.createdDate <= filter.to;
-    return qMatch && statusMatch && fromMatch && toMatch;
-  });
+    const res = await fetch(`${API_BASE}/orders?${params.toString()}`, {
+      headers: { ...authHelper.getAuthHeaders() },
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        return data.data.map(normalizeOrder);
+      }
+    }
+  } catch (err) {
+    console.error('Error getOwnerOrders:', err);
+  }
+  return [];
 }
 
 export async function getOwnerOrder(id) {
-  await wait();
-  const all = loadAllOrders();
-  return all.find((o) => o.id === id) || null;
+  return getOrder(id);
 }
 
 /**
- * Perbarui status pesanan oleh admin / pemilik (Live Monitoring).
- * Perubahan status akan langsung tercermin di halaman Lacak Pesanan pelanggan.
+ * Perbarui status pesanan oleh admin / pemilik (Live Monitoring)
  */
 export async function updateOrderStatus(id, newStatus, { dpAmount, dpNotes } = {}) {
-  await wait(120);
-  const all = loadAllOrders();
-  const index = all.findIndex((o) => o.id === id);
-  if (index === -1) throw new Error(`Pesanan dengan kode "${id}" tidak ditemukan.`);
+  try {
+    const res = await fetch(`${API_BASE}/orders/${id}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHelper.getAuthHeaders(),
+      },
+      body: JSON.stringify({
+        status: newStatus,
+        dpAmount: dpAmount != null ? dpAmount : undefined,
+        dpNotes,
+      }),
+    });
 
-  const current = all[index];
-  const now = new Date().toISOString();
-  const history = Array.isArray(current.history) ? [...current.history] : [];
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Gagal memperbarui status pesanan.');
+    }
 
-  history.push({
-    status: newStatus,
-    at: now,
-    note: dpNotes || `Status diperbarui menjadi "${newStatus}" oleh admin.`,
+    return normalizeOrder(data.data);
+  } catch (err) {
+    console.error('Error updateOrderStatus:', err);
+    throw err;
+  }
+}
+
+/**
+ * Unggah file bukti pembayaran (Admin only)
+ */
+export async function uploadPaymentProofs(files) {
+  const token = authHelper.getToken();
+  const formData = new FormData();
+  files.forEach(file => {
+    formData.append('files', file);
   });
 
-  const updatedOrder = {
-    ...current,
-    status: newStatus,
-    ...(dpAmount != null && dpAmount !== '' ? { dpAmount: Number(dpAmount) } : {}),
-    ...(dpNotes ? { dpNotes } : {}),
-    history,
-    updatedAt: now,
-  };
+  const res = await fetch(`${API_BASE}/orders/upload-proof`, {
+    method: 'POST',
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
 
-  all[index] = updatedOrder;
-  saveAllOrders(all);
-  return updatedOrder;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'Gagal mengunggah bukti pembayaran.');
+  }
+
+  return data.urls;
 }
 
 /**
  * Ringkasan Dasbor Pemilik
  */
 export async function getOwnerSummary(days = 7) {
-  await wait();
-  const today = todayISO();
-  const all = loadAllOrders();
-  const list = all.filter((o) => inPeriod(o, days, today));
-  const active = list.filter((o) => o.status !== 'Dibatalkan');
-
-  const byStatus = {};
-  list.forEach((o) => { byStatus[o.status] = (byStatus[o.status] || 0) + 1; });
-
-  const daily = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const date = shiftISO(today, -i);
-    const dayOrders = list.filter((o) => o.createdDate === date);
-    daily.push({
-      date,
-      orders: dayOrders.length,
-      value: dayOrders.filter((o) => o.status !== 'Dibatalkan').reduce((s, o) => s + o.total, 0),
+  try {
+    const res = await fetch(`${API_BASE}/orders/summary?days=${days}`, {
+      headers: { ...authHelper.getAuthHeaders() },
     });
+
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data) {
+        const d = json.data;
+        return {
+          ...d,
+          latest: (d.latest || []).map(normalizeOrder),
+        };
+      }
+    }
+  } catch (err) {
+    console.error('Error getOwnerSummary:', err);
   }
 
-  const byCategory = { 'nasi-box': { qty: 0, value: 0 }, 'snack-box': { qty: 0, value: 0 } };
-  const byProduct = {};
-  active.forEach((o) => (o.lines || []).forEach((l) => {
-    const c = byCategory[l.category] || (byCategory[l.category] = { qty: 0, value: 0 });
-    c.qty += l.qty; c.value += l.qty * l.unitPrice;
-    const p = byProduct[l.productId] || (byProduct[l.productId] = { productId: l.productId, name: l.name, qty: 0, value: 0 });
-    p.qty += l.qty; p.value += l.qty * l.unitPrice;
-  }));
-
-  const estimatedValue = active.reduce((s, o) => s + o.total, 0);
   return {
     days,
-    from: shiftISO(today, -(days - 1)),
-    to: today,
-    totalOrders: list.length,
-    pending: byStatus['Menunggu Konfirmasi & DP'] || 0,
-    inProgress: (byStatus['DP Diterima & Masuk Antrean'] || 0) + (byStatus['Sedang Dipersiapkan'] || 0) + (byStatus['Menunggu Jemputan'] || 0),
-    completed: byStatus['Selesai'] || 0,
-    cancelled: byStatus['Dibatalkan'] || 0,
-    estimatedValue,
-    averageValue: active.length ? Math.round(estimatedValue / active.length) : 0,
-    totalPortions: active.reduce((s, o) => s + (o.lines || []).reduce((a, l) => a + l.qty, 0), 0),
-    receivedRevenue: null,
-    byStatus,
-    daily,
-    byCategory,
-    topProducts: Object.values(byProduct).sort((a, b) => b.qty - a.qty).slice(0, 5),
-    latest: list.slice(0, 6),
+    totalOrders: 0,
+    pending: 0,
+    inProgress: 0,
+    completed: 0,
+    cancelled: 0,
+    estimatedValue: 0,
+    averageValue: 0,
+    totalPortions: 0,
+    byStatus: {},
+    daily: [],
+    byCategory: { 'nasi-box': { qty: 0, value: 0 }, 'snack-box': { qty: 0, value: 0 } },
+    topProducts: [],
+    latest: [],
   };
 }
 
 /* ------------------------------ Tim Dapur (Produksi & Masak) ------------------------------ */
 
-// Status yang valid dan relevan untuk dapur (HANYA pesanan yang sudah dikonfirmasi admin)
 export const KITCHEN_ACTIVE_STATUSES = [
   'DP Diterima & Masuk Antrean',
   'Sedang Dipersiapkan',
@@ -276,103 +375,62 @@ export const KITCHEN_ACTIVE_STATUSES = [
 ];
 
 /**
- * Filter pesanan untuk Dasbor Tim Dapur.
- * Hanya memuat pesanan yang SUDAH dikonfirmasi oleh Admin (status minimal "DP Diterima & Masuk Antrean").
- * Pesanan "Menunggu Konfirmasi & DP" secara tegas tidak akan pernah masuk ke dapur.
+ * Filter pesanan untuk Dasbor Tim Dapur
  */
 export async function getKitchenOrders(filter = {}) {
-  await wait();
-  const q = (filter.q || '').trim().toUpperCase();
-  const statusFilter = filter.status || 'active'; // 'active' | 'all' | nama status tertentu
-  const dateFilter = filter.date || ''; // filter berdasarkan orderDate (tanggal dibutuhkan)
-  const all = loadAllOrders();
+  try {
+    const params = new URLSearchParams();
+    if (filter.q) params.set('q', filter.q);
+    if (filter.status) params.set('status', filter.status);
+    if (filter.date) params.set('date', filter.date);
+    params.set('limit', '100');
 
-  const filteredOrders = all.filter((o) => {
-    const statusId = statusMeta(o.status).id;
-    // 1. KETENTUAN UTAMA: Abaikan pesanan yang belum dikonfirmasi atau dibatalkan
-    if (statusId === 'Menunggu Konfirmasi & DP' || statusId === 'Dibatalkan') {
-      return false;
+    const res = await fetch(`${API_BASE}/orders?${params.toString()}`, {
+      headers: { ...authHelper.getAuthHeaders() },
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        return data.data.map(normalizeOrder);
+      }
     }
-
-    // 2. Filter Status Dapur
-    if (statusFilter === 'active') {
-      // Menampilkan seluruh pesanan aktif yang perlu ditangani dapur
-      if (!KITCHEN_ACTIVE_STATUSES.includes(statusId)) return false;
-    } else if (statusFilter !== 'all') {
-      if (statusId !== statusFilter) return false;
-    }
-
-    // 3. Filter Tanggal Dibutuhkan (orderDate)
-    if (dateFilter && o.orderDate !== dateFilter) {
-      return false;
-    }
-
-    // 4. Filter Pencarian Teks
-    if (q) {
-      const idMatch = o.id.toUpperCase().includes(q);
-      const nameMatch = o.customerAlias && o.customerAlias.toUpperCase().includes(q);
-      const lineMatch = (o.lines || []).some((l) => l.name.toUpperCase().includes(q));
-      if (!idMatch && !nameMatch && !lineMatch) return false;
-    }
-
-    return true;
-  });
-
-  // Pengurutan Prioritas Pesanan: Jadwal dibutuhkan paling awal ditaruh paling atas
-  filteredOrders.sort((a, b) => {
-    const timeA = new Date(a.orderDate ? a.orderDate + 'T00:00:00' : 0).getTime();
-    const timeB = new Date(b.orderDate ? b.orderDate + 'T00:00:00' : 0).getTime();
-    if (timeA !== timeB) return timeA - timeB;
-    const createdA = new Date(a.createdAt || 0).getTime();
-    const createdB = new Date(b.createdAt || 0).getTime();
-    return createdA - createdB;
-  });
-
-  return filteredOrders;
+  } catch (err) {
+    console.error('Error getKitchenOrders:', err);
+  }
+  return [];
 }
 
 /**
  * Ringkasan Metrik untuk Dasbor Tim Dapur
  */
 export async function getKitchenSummary() {
-  await wait();
-  const all = loadAllOrders();
+  try {
+    const res = await fetch(`${API_BASE}/reports/kitchen`, {
+      headers: { ...authHelper.getAuthHeaders() },
+    });
 
-  // Pesanan yang relevan untuk dapur (terkonfirmasi & bukan batal)
-  const confirmed = all.filter((o) => o.status !== 'Menunggu Konfirmasi & DP' && o.status !== 'Dibatalkan');
-
-  let queueCount = 0;
-  let cookingCount = 0;
-  let waitingPickupCount = 0;
-  let totalActivePortions = 0;
-
-  confirmed.forEach((o) => {
-    const statusId = statusMeta(o.status).id;
-    if (statusId === 'DP Diterima & Masuk Antrean') queueCount++;
-    if (statusId === 'Sedang Dipersiapkan') cookingCount++;
-    if (statusId === 'Menunggu Jemputan') waitingPickupCount++;
-
-    if (KITCHEN_ACTIVE_STATUSES.includes(statusId)) {
-      const portions = (o.lines || []).reduce((acc, l) => acc + (l.qty || 0), 0);
-      totalActivePortions += portions;
+    if (res.ok) {
+      const json = await res.json();
+      if (json.success && json.data) {
+        return json.data;
+      }
     }
-  });
+  } catch (err) {
+    console.error('Error getKitchenSummary:', err);
+  }
 
   return {
-    totalIncoming: queueCount + cookingCount + waitingPickupCount,
-    cooking: cookingCount,
-    waitingPickup: waitingPickupCount,
-    waitingQueue: queueCount,
-    totalPortions: totalActivePortions,
+    totalIncoming: 0,
+    cooking: 0,
+    waitingPickup: 0,
+    waitingQueue: 0,
+    totalPortions: 0,
   };
 }
 
 /**
- * Pembaruan status pesanan khusus Tim Dapur.
- * Hanya mengizinkan:
- * 1. 'Sedang Dipersiapkan' (Mulai Masak)
- * 2. 'Menunggu Jemputan' (Selesai Disiapkan)
- * Perubahan tersimpan ke store & memicu sinkronisasi ke Admin & Pelacak Pesanan.
+ * Pembaruan status pesanan khusus Tim Dapur
  */
 export async function updateKitchenStatus(id, newStatus) {
   const ALLOWED = ['Sedang Dipersiapkan', 'Menunggu Jemputan'];

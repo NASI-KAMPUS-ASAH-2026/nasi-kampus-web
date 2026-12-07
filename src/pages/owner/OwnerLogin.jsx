@@ -12,25 +12,55 @@ export default function OwnerLogin({ defaultRole = 'admin' }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
 
-  const handleLogin = (e) => {
+  const ROLE_EMAILS = {
+    admin: 'admin@nasikampus.com',
+    owner: 'owner@nasikampus.com',
+    kitchen: 'dapur@nasikampus.com',
+  };
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     if (!password.trim()) {
       setError('Silakan masukkan password.');
       return;
     }
 
-    if (role === 'kitchen') {
-      kitchenAuth.login();
-      navigate('/dapur/dashboard');
-    } else if (role === 'owner') {
-      ownerAuth.login();
-      navigate('/owner/dashboard');
-    } else {
-      adminAuth.login();
-      navigate('/admin/orders');
+    setLoading(true);
+    setError('');
+
+    try {
+      const email = ROLE_EMAILS[role] || `${role}@nasikampus.com`;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Login gagal. Periksa kembali password Anda.');
+      }
+
+      const { token, user } = data.data;
+
+      if (role === 'kitchen') {
+        kitchenAuth.login(token, user);
+        navigate('/dapur/dashboard');
+      } else if (role === 'owner') {
+        ownerAuth.login(token, user);
+        navigate('/owner/dashboard');
+      } else {
+        adminAuth.login(token, user);
+        navigate('/admin/orders');
+      }
+    } catch (err) {
+      setError(err.message || 'Terjadi kesalahan saat login.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -140,8 +170,12 @@ export default function OwnerLogin({ defaultRole = 'admin' }) {
             </div>
 
             {/* Tombol Login */}
-            <button type="submit" className="btn btn-primary btn-block btn-lg unified-submit-btn">
-              Masuk <Icon name="arrow" size={18} />
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-primary btn-block btn-lg unified-submit-btn"
+            >
+              {loading ? 'Memproses...' : 'Masuk'} <Icon name="arrow" size={18} />
             </button>
           </form>
 

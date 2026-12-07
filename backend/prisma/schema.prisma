@@ -1,0 +1,156 @@
+// Prisma Schema — Nasi Kampus Samarinda
+// Database: MySQL via Laragon
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ===================== USERS =====================
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(100)
+  password  String   @db.VarChar(255)
+  role      UserRole @default(kitchen)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  purchases Purchase[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  admin
+  owner
+  kitchen
+}
+
+// ===================== PRODUCTS =====================
+model Product {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  category    String   @db.VarChar(20) // nasi-box | snack-box
+  price       Int
+  packaging   String?  @db.VarChar(50)
+  bestSeller  Boolean  @default(false) @map("best_seller")
+  featured    Boolean  @default(false)
+  available   Boolean  @default(true)
+  items       Json? // Array string isi paket
+  description String?  @db.Text
+  image       String?  @db.VarChar(255)
+  alt         String?  @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  orderItems OrderItem[]
+
+  @@map("products")
+}
+
+// ===================== ORDERS =====================
+model Order {
+  id            Int      @id @default(autoincrement())
+  orderCode     String   @unique @map("order_code") @db.VarChar(20)
+  customerName  String   @map("customer_name") @db.VarChar(100)
+  customerPhone String   @map("customer_phone") @db.VarChar(20)
+  orderDate     DateTime @map("order_date") @db.Date
+  status        String   @default("Menunggu Konfirmasi & DP") @db.VarChar(50)
+  total         Int      @default(0)
+  dpAmount      Int?     @map("dp_amount")
+  dpNotes       String?  @map("dp_notes") @db.Text
+  notes         String?  @db.Text
+  pickup        String?  @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  items   OrderItem[]
+  history OrderHistory[]
+
+  @@index([status])
+  @@index([orderDate])
+  @@index([customerPhone])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          Int    @id @default(autoincrement())
+  orderId     Int    @map("order_id")
+  productId   Int    @map("product_id")
+  productName String @map("product_name") @db.VarChar(100)
+  category    String @db.VarChar(20)
+  unitPrice   Int    @map("unit_price")
+  qty         Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+model OrderHistory {
+  id        Int      @id @default(autoincrement())
+  orderId   Int      @map("order_id")
+  status    String   @db.VarChar(50)
+  note      String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_history")
+}
+
+// ===================== INGREDIENTS (Bahan Baku) =====================
+model Ingredient {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique @db.VarChar(20) // ING-001
+  name         String   @db.VarChar(100)
+  category     String   @db.VarChar(50)
+  unit         String   @db.VarChar(20)
+  currentStock Float    @default(0) @map("current_stock")
+  minStock     Float    @default(0) @map("min_stock")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  purchaseItems PurchaseItem[]
+
+  @@map("ingredients")
+}
+
+// ===================== PURCHASES (Pembelian Bahan) =====================
+model Purchase {
+  id           Int      @id @default(autoincrement())
+  purchaseCode String   @unique @map("purchase_code") @db.VarChar(20) // PB-YYYYMM-XXX
+  purchaseDate DateTime @map("purchase_date") @db.Date
+  supplier     String   @db.VarChar(100)
+  total        Int      @default(0)
+  notes        String?  @db.Text
+  createdById  Int      @map("created_by_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  createdBy User           @relation(fields: [createdById], references: [id])
+  items     PurchaseItem[]
+
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id           Int   @id @default(autoincrement())
+  purchaseId   Int   @map("purchase_id")
+  ingredientId Int   @map("ingredient_id")
+  qty          Float
+  unitPrice    Int   @map("unit_price")
+  subtotal     Int
+
+  purchase   Purchase   @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@map("purchase_items")
+}
