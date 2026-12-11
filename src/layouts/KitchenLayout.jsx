@@ -9,7 +9,7 @@ import { ownerAuth } from '../services/ownerAuth';
 
 const NAV = [
   { to: '/dapur/dashboard', label: 'Antrean Dapur', icon: 'flame' },
-  { to: '/dapur/stock', label: 'Bahan & Stok', icon: 'box' },
+  { to: '/dapur/stock', label: 'Daftar Bahan', icon: 'box' },
   { to: '/dapur/purchases', label: 'Pembelian Bahan', icon: 'receipt' },
 ];
 

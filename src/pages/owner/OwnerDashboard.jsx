@@ -39,7 +39,9 @@ export default function OwnerDashboard() {
     };
   }, [reloadOrders, reloadStock, reloadPurchases]);
 
-  const lowStockItems = stock?.lowStockList || [];
+  const avgPurchase = purchases?.txCount
+    ? Math.round((purchases.totalSpent || 0) / purchases.txCount)
+    : 0;
 
   return (
     <div className="owner-page">
@@ -47,7 +49,7 @@ export default function OwnerDashboard() {
         <div>
           <h1>Ikhtisar Usaha &amp; Operasional</h1>
           <p className="muted">
-            Ringkasan volume pesanan, nilai transaksi, stok bahan baku, dan pengeluaran pembelian terkini.
+            Ringkasan volume pesanan, nilai transaksi, katalog bahan baku, dan pengeluaran pembelian terkini.
           </p>
         </div>
         <div className="owner-period" role="group" aria-label="Pilih rentang periode">
@@ -114,8 +116,8 @@ export default function OwnerDashboard() {
             </article>
           </section>
 
-          {/* Bagian 2: KPI Bahan & Stok Terkini */}
-          <section className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', marginTop: 16 }} aria-label="Indikator stok dan pembelian">
+          {/* Bagian 2: KPI Katalog Bahan & Pengeluaran Pembelian */}
+          <section className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', marginTop: 16 }} aria-label="Indikator katalog bahan dan pembelian">
             <article className="kpi-card">
               <div className="kpi-top">
                 <span>Total Jenis Bahan</span>
@@ -124,19 +126,6 @@ export default function OwnerDashboard() {
               <strong className="kpi-val">{stock?.totalIngredients || 0}</strong>
               <span className="kpi-sub">
                 <Link to="/owner/ingredients" className="link-btn">Kelola Master Bahan →</Link>
-              </span>
-            </article>
-
-            <article className="kpi-card">
-              <div className="kpi-top">
-                <span>Bahan Stok Rendah</span>
-                <span className="kpi-ic kpi-ic--warn"><Icon name="alert" size={18} /></span>
-              </div>
-              <strong className="kpi-val" style={{ color: (stock?.lowStockCount || 0) > 0 ? 'var(--color-error)' : 'inherit' }}>
-                {stock?.lowStockCount || 0}
-              </strong>
-              <span className="kpi-sub">
-                {(stock?.lowStockCount || 0) > 0 ? 'Perlu segera dilakukan restock' : 'Semua stok di atas batas aman'}
               </span>
             </article>
 
@@ -152,51 +141,18 @@ export default function OwnerDashboard() {
                 {purchases?.txCount || 0} transaksi belanja bahan
               </span>
             </article>
-          </section>
 
-          {/* Banner Peringatan Stok Rendah (Jika Ada) */}
-          {lowStockItems.length > 0 && (
-            <section
-              className="panel"
-              style={{
-                marginTop: 18,
-                padding: '16px 20px',
-                borderLeft: '4px solid var(--color-error)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 14,
-              }}
-              aria-label="Peringatan stok bahan rendah"
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span className="kpi-ic kpi-ic--warn" style={{ width: 38, height: 38, borderRadius: 8 }}>
-                  <Icon name="alert" size={20} />
-                </span>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--color-error)' }}>
-                    Peringatan Stok Rendah: {lowStockItems.length} Bahan Membutuhkan Restock
-                  </h3>
-                  <p className="muted" style={{ margin: '4px 0 0 0', fontSize: '0.86rem' }}>
-                    Bahan: {lowStockItems.map((i) => `${i.name} (${i.currentStock} ${i.unit})`).join(', ')}.
-                  </p>
-                </div>
+            <article className="kpi-card">
+              <div className="kpi-top">
+                <span>Rata-rata Belanja Bahan</span>
+                <span className="kpi-ic kpi-ic--orange"><Icon name="wallet" size={18} /></span>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => setIsPurchaseModalOpen(true)}
-                >
-                  <Icon name="plus" size={15} /> Catat Pembelian
-                </button>
-                <Link to="/owner/ingredients" className="btn btn-outline btn-sm">
-                  Lihat Master Bahan
-                </Link>
-              </div>
-            </section>
-          )}
+              <strong className="kpi-val">{rupiah(avgPurchase)}</strong>
+              <span className="kpi-sub">
+                <Link to="/owner/purchases" className="link-btn">Catat &amp; Lihat Pembelian →</Link>
+              </span>
+            </article>
+          </section>
 
           {/* Tren Pesanan & Komposisi Status */}
           <div className="owner-two-col" style={{ marginTop: 20 }}>

@@ -90,9 +90,6 @@ export default function Menu() {
             <h1 id="catalog-title" className="bracket-title">
               <span>Pilihan <em>Menu Kami</em></span>
             </h1>
-            <p>
-              Tersedia 8 pilihan Paket Nasi Kotak (mulai Rp 12.000) dan 6 pilihan Snack Box (mulai Rp 5.000). Pilih kategori atau cari isi menu di bawah ini.
-            </p>
 
             <div className="cat-columns" role="tablist" aria-label="Filter kategori menu">
               {CATEGORIES.map((c) => {
@@ -177,9 +174,6 @@ export default function Menu() {
                         <h2 id="heading-nasi-section" className="menu-group-title">
                           Paket Nasi Kotak
                         </h2>
-                        <p className="menu-group-desc">
-                          Sajian nasi hangat komplit dengan ayam krispi, ayam bumbu serundeng, lalapan segar, sambal nikmat, dan kemasan higienis.
-                        </p>
                       </div>
                       <span className="menu-group-count">{nasiList.length} Pilihan Menu</span>
                     </div>
@@ -203,9 +197,6 @@ export default function Menu() {
                         <h2 id="heading-snack-section" className="menu-group-title">
                           Pilihan Snack Box
                         </h2>
-                        <p className="menu-group-desc">
-                          Kombinasi kue basah, roti, pastel, pie buah, permen, dan air mineral higienis. Praktis untuk seminar kampus, rapat, dan pengajian.
-                        </p>
                       </div>
                       <span className="menu-group-count">{snackList.length} Pilihan Menu</span>
                     </div>

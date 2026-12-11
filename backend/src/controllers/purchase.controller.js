@@ -1,6 +1,6 @@
 /**
  * Controller Transaksi Pembelian Bahan Baku (Purchases)
- * Mengelola pencatatan belanja, akumulasi stok otomatis, dan ringkasan pengeluaran
+ * Mengelola pencatatan belanja bahan baku dan ringkasan pengeluaran
  */
 import prisma from '../config/database.js';
 import { generatePurchaseCode } from '../utils/generateOrderId.js';
@@ -103,7 +103,6 @@ export async function getPurchase(req, res) {
 
 /**
  * Buat transaksi pembelian baru multi-item
- * Otomatis menambahkan stok ke setiap master bahan yang dibeli
  */
 export async function createPurchase(req, res) {
   try {
@@ -184,9 +183,9 @@ export async function createPurchase(req, res) {
     });
     const purchaseCode = generatePurchaseCode(ym, countThisMonth + 1);
 
-    // Eksekusi transaksi database: simpan transaksi & update stok bahan
+    // Eksekusi transaksi database: simpan transaksi & item pembelian secara atomik
     const result = await prisma.$transaction(async (tx) => {
-      const newPurchase = await tx.purchase.create({
+      return tx.purchase.create({
         data: {
           purchaseCode,
           purchaseDate: pDate,
@@ -212,23 +211,11 @@ export async function createPurchase(req, res) {
           },
         },
       });
-
-      // Tambahkan stok pada master bahan
-      for (const item of validatedItems) {
-        await tx.ingredient.update({
-          where: { id: item.ingredientId },
-          data: {
-            currentStock: { increment: item.qty },
-          },
-        });
-      }
-
-      return newPurchase;
     });
 
     return res.status(201).json({
       success: true,
-      message: 'Transaksi pembelian berhasil dicatat dan stok telah ditambahkan.',
+      message: 'Transaksi pembelian berhasil dicatat.',
       data: result,
     });
   } catch (error) {
@@ -238,7 +225,7 @@ export async function createPurchase(req, res) {
 }
 
 /**
- * Edit transaksi pembelian dengan koreksi delta stok otomatis
+ * Edit transaksi pembelian bahan baku
  */
 export async function updatePurchase(req, res) {
   try {
@@ -312,34 +299,14 @@ export async function updatePurchase(req, res) {
       });
     }
 
-    // Koreksi stok delta dalam transaksi
+    // Perbarui transaksi & daftar item secara atomik
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Revert stok lama
-      for (const oldItem of oldPurchase.items) {
-        await tx.ingredient.update({
-          where: { id: oldItem.ingredientId },
-          data: {
-            currentStock: { decrement: oldItem.qty },
-          },
-        });
-      }
-
-      // 2. Hapus items lama
+      // 1. Hapus items lama
       await tx.purchaseItem.deleteMany({
         where: { purchaseId: pId },
       });
 
-      // 3. Terapkan stok baru
-      for (const newItem of validatedItems) {
-        await tx.ingredient.update({
-          where: { id: newItem.ingredientId },
-          data: {
-            currentStock: { increment: newItem.qty },
-          },
-        });
-      }
-
-      // 4. Update transaksi & buat items baru
+      // 2. Update transaksi & buat items baru
       return tx.purchase.update({
         where: { id: pId },
         data: {
@@ -365,7 +332,7 @@ export async function updatePurchase(req, res) {
 
     return res.json({
       success: true,
-      message: 'Transaksi pembelian berhasil diperbarui dan stok telah disesuaikan.',
+      message: 'Transaksi pembelian berhasil diperbarui.',
       data: result,
     });
   } catch (error) {

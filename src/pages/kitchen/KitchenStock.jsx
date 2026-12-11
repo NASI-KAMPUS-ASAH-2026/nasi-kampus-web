@@ -19,7 +19,6 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
   // Filter Bahan
   const [ingQuery, setIngQuery] = useState('');
   const [ingCategory, setIngCategory] = useState('all');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
 
   // Filter Pembelian
   const [txQuery, setTxQuery] = useState('');
@@ -31,15 +30,15 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
   const [editingPurchase, setEditingPurchase] = useState(null);
   const [selectedPurchase, setSelectedPurchase] = useState(null);
 
-  // Ambil data bahan (read-only untuk dapur)
+  // Ambil data bahan (read-only katalog acuan untuk dapur)
   const {
     data: ingredients,
     loading: ingredientsLoading,
     error: ingredientsError,
     reload: reloadIngredients,
   } = useAsync(
-    () => getIngredients({ q: ingQuery, category: ingCategory, lowStockOnly }),
-    [ingQuery, ingCategory, lowStockOnly]
+    () => getIngredients({ q: ingQuery, category: ingCategory }),
+    [ingQuery, ingCategory]
   );
 
   // Ambil riwayat pembelian (Hanya transaksi milik Tim Dapur)
@@ -75,9 +74,9 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
   // Metrik KPI
   const metrics = useMemo(() => {
     const totalIngredients = ingList.length;
-    const lowStockCount = ingList.filter((i) => Number(i.currentStock) <= Number(i.minStock)).length;
+    const activeCategories = new Set(ingList.map((i) => i.category).filter(Boolean)).size;
     const totalSpentKitchen = txList.reduce((s, p) => s + (Number(p.total) || 0), 0);
-    return { totalIngredients, lowStockCount, totalSpentKitchen, txCount: txList.length };
+    return { totalIngredients, activeCategories, totalSpentKitchen, txCount: txList.length };
   }, [ingList, txList]);
 
   const handleOpenAddPurchase = () => {
@@ -98,10 +97,10 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
       <header className="kitchen-head" style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
           <div>
-            <h1>{isStockPage ? 'Stok Bahan Baku Dapur' : 'Riwayat Pembelian Tim Dapur'}</h1>
+            <h1>{isStockPage ? 'Daftar Bahan Baku' : 'Riwayat Pembelian Tim Dapur'}</h1>
             <p>
               {isStockPage
-                ? 'Pantau ketersediaan stok bahan dan batas minimum untuk persiapan hidangan dapur.'
+                ? 'Katalog acuan nama bahan, kategori, dan satuan standar untuk pencatatan pembelian dapur.'
                 : 'Daftar transaksi belanja bahan baku yang dicatat oleh Tim Dapur.'}
             </p>
           </div>
@@ -135,16 +134,11 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
 
             <article className="kitchen-kpi-card">
               <div className="kitchen-kpi-top">
-                <span>Bahan Stok Rendah</span>
-                <span className="kpi-ic kpi-ic--warn"><Icon name="alert" size={18} /></span>
+                <span>Kategori Bahan</span>
+                <span className="kpi-ic kpi-ic--orange"><Icon name="grid" size={18} /></span>
               </div>
-              <strong
-                className="kitchen-kpi-val"
-                style={{ color: metrics.lowStockCount > 0 ? 'var(--color-error)' : 'inherit' }}
-              >
-                {metrics.lowStockCount}
-              </strong>
-              <span className="kitchen-kpi-sub">Di bawah atau sama dengan batas minimum</span>
+              <strong className="kitchen-kpi-val">{metrics.activeCategories}</strong>
+              <span className="kitchen-kpi-sub">Pengelompokan bahan baku</span>
             </article>
           </>
         ) : (
@@ -208,27 +202,11 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
                 </span>
               </div>
 
-              {/* Dropdown Status Stok */}
-              <div className="filter-select-wrap" style={{ minWidth: 190 }}>
-                <select
-                  className="filter-select"
-                  value={lowStockOnly ? 'low' : 'all'}
-                  onChange={(e) => setLowStockOnly(e.target.value === 'low')}
-                  aria-label="Pilih status ketersediaan stok"
-                >
-                  <option value="all">Semua Status Stok</option>
-                  <option value="low">⚠️ Hanya Stok Rendah</option>
-                </select>
-                <span className="filter-select-icon" aria-hidden="true">
-                  <Icon name="chevronDown" size={16} />
-                </span>
-              </div>
-
-              {(ingQuery || ingCategory !== 'all' || lowStockOnly) && (
+              {(ingQuery || ingCategory !== 'all') && (
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"
-                  onClick={() => { setIngQuery(''); setIngCategory('all'); setLowStockOnly(false); }}
+                  onClick={() => { setIngQuery(''); setIngCategory('all'); }}
                 >
                   Atur Ulang Filter
                 </button>
@@ -237,13 +215,13 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
           </div>
 
           {/* Tabel Bahan */}
-          {ingredientsLoading && <BlockSkeleton h={320} label="Memuat stok bahan" />}
-          {ingredientsError && <ErrorState title="Gagal memuat stok bahan" onRetry={reloadIngredients} />}
+          {ingredientsLoading && <BlockSkeleton h={320} label="Memuat daftar bahan" />}
+          {ingredientsError && <ErrorState title="Gagal memuat daftar bahan" onRetry={reloadIngredients} />}
 
           {!ingredientsLoading && !ingredientsError && ingList.length === 0 && (
             <EmptyState
               title="Tidak ada bahan yang sesuai"
-              description="Coba ubah kata kunci pencarian atau sesuaikan pilihan kategori bahan."
+              text="Coba ubah kata kunci pencarian atau sesuaikan pilihan kategori bahan."
             />
           )}
 
@@ -253,70 +231,37 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
                 <table className="owner-table">
                   <thead>
                     <tr>
-                      <th style={{ width: 95 }}>Kode</th>
+                      <th style={{ width: 110 }}>Kode</th>
                       <th>Nama Bahan</th>
                       <th>Kategori</th>
-                      <th style={{ textAlign: 'center', width: 90 }}>Satuan</th>
-                      <th style={{ textAlign: 'center', width: 120 }}>Stok Saat Ini</th>
-                      <th style={{ textAlign: 'center', width: 120 }}>Batas Minimum</th>
-                      <th style={{ textAlign: 'center', width: 140 }}>Status Ketersediaan</th>
+                      <th style={{ textAlign: 'center', width: 110 }}>Satuan</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {ingList.map((ing) => {
-                      const isLow = Number(ing.currentStock) <= Number(ing.minStock);
-                      return (
-                        <tr key={ing.id}>
-                          <td>
-                            <span style={{ fontSize: '0.88rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>
-                              {ing.id}
-                            </span>
-                          </td>
-                          <td>
-                            <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
-                              {ing.name}
-                            </span>
-                          </td>
-                          <td>
-                            <span className="badge badge--neutral" style={{ fontSize: '0.82rem', padding: '3px 10px', fontWeight: 500 }}>
-                              {ing.category}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>
-                              {ing.unit}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span
-                              style={{
-                                fontSize: '0.88rem',
-                                fontWeight: 600,
-                                color: isLow ? 'var(--color-error)' : 'var(--color-text-main)',
-                              }}
-                            >
-                              {ing.currentStock} {ing.unit}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span style={{ fontSize: '0.88rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>
-                              {ing.minStock} {ing.unit}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            {isLow ? (
-                              <span className="badge badge--error" style={{ fontSize: '0.82rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
-                                <Icon name="alert" size={12} /> Perlu Pembelian
-                              </span>
-                            ) : (
-                              <span className="badge badge--success" style={{ fontSize: '0.82rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
-                                <Icon name="check" size={12} /> Cukup
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {ingList.map((ing) => (
+                      <tr key={ing.id}>
+                        <td>
+                          <span style={{ fontSize: '0.86rem', fontFamily: 'monospace', color: 'var(--color-text-muted)', fontWeight: 600 }}>
+                            {ing.code || ing.id}
+                          </span>
+                        </td>
+                        <td>
+                          <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
+                            {ing.name}
+                          </span>
+                        </td>
+                        <td>
+                          <span className="badge badge--neutral" style={{ fontSize: '0.82rem', padding: '3px 10px', fontWeight: 500 }}>
+                            {ing.category}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>
+                            {ing.unit}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

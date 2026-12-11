@@ -5,9 +5,11 @@ import { useToast } from '../../components/ui/Toast';
 import { useAsync } from '../../hooks/useAsync';
 import {
   getIngredients,
+  getPurchases,
   deleteIngredient,
   INGREDIENT_CATEGORIES,
 } from '../../services/api';
+import { formatDateShort, rupiah } from '../../utils/format';
 import IngredientFormModal from '../../components/stock/IngredientFormModal';
 
 const PAGE_SIZE = 15;
@@ -17,7 +19,6 @@ export default function OwnerIngredients() {
 
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('all');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
   const [page, setPage] = useState(1);
 
   // Modal State
@@ -27,16 +28,49 @@ export default function OwnerIngredients() {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const { data, loading, error, reload } = useAsync(
-    () => getIngredients({ q, category, lowStockOnly }),
-    [q, category, lowStockOnly]
+    () => getIngredients({ q, category }),
+    [q, category]
   );
 
-  // Dengarkan event pembaruan stok
+  const { data: purchasesData, reload: reloadPurchases } = useAsync(
+    () => getPurchases({}, { role: 'owner' }),
+    []
+  );
+
+  // Dengarkan event pembaruan katalog bahan atau transaksi pembelian
   useEffect(() => {
-    const handleStockUpdate = () => reload();
-    window.addEventListener('nk_stock_updated', handleStockUpdate);
-    return () => window.removeEventListener('nk_stock_updated', handleStockUpdate);
-  }, [reload]);
+    const handleUpdate = () => {
+      reload();
+      reloadPurchases();
+    };
+    window.addEventListener('nk_stock_updated', handleUpdate);
+    window.addEventListener('nk_purchases_updated', handleUpdate);
+    return () => {
+      window.removeEventListener('nk_stock_updated', handleUpdate);
+      window.removeEventListener('nk_purchases_updated', handleUpdate);
+    };
+  }, [reload, reloadPurchases]);
+
+  // Pemetaan harga beli terakhir & tanggal pembelian terakhir per bahan
+  const latestPurchaseByIng = useMemo(() => {
+    const map = new Map();
+    const sorted = [...(purchasesData || [])].sort((a, b) =>
+      String(b.purchaseDate || '').localeCompare(String(a.purchaseDate || ''))
+    );
+    sorted.forEach((tx) => {
+      (tx.items || []).forEach((item) => {
+        const key = String(item.ingredientId);
+        if (!map.has(key)) {
+          map.set(key, {
+            unitPrice: item.unitPrice,
+            purchaseDate: tx.purchaseDate,
+            supplier: tx.supplier,
+          });
+        }
+      });
+    });
+    return map;
+  }, [purchasesData]);
 
   const list = data || [];
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
@@ -46,13 +80,13 @@ export default function OwnerIngredients() {
     [list, safePage]
   );
 
-  // Hitung metrik ringkas
+  // Hitung metrik ringkas katalog bahan (tanpa manajemen stok dapur)
   const metrics = useMemo(() => {
     const total = list.length;
-    const lowStock = list.filter((i) => Number(i.currentStock) <= Number(i.minStock)).length;
-    const safe = total - lowStock;
-    return { total, lowStock, safe };
-  }, [list]);
+    const activeCategories = new Set(list.map((i) => i.category).filter(Boolean)).size;
+    const purchasedCount = list.filter((i) => latestPurchaseByIng.has(String(i.id))).length;
+    return { total, activeCategories, purchasedCount };
+  }, [list, latestPurchaseByIng]);
 
   const handleOpenAdd = () => {
     setEditingIngredient(null);
@@ -83,20 +117,19 @@ export default function OwnerIngredients() {
   const resetFilters = () => {
     setQ('');
     setCategory('all');
-    setLowStockOnly(false);
     setPage(1);
   };
 
-  const hasFilter = q.trim() || category !== 'all' || lowStockOnly;
+  const hasFilter = q.trim() || category !== 'all';
 
   return (
     <div className="owner-page">
       {/* Header Halaman */}
       <header className="owner-page-head">
         <div>
-          <h1>Master Bahan &amp; Pengelolaan Stok</h1>
+          <h1>Master Bahan Baku</h1>
           <p className="muted">
-            Kelola daftar bahan baku, kategori, satuan standar, dan batas minimum indikator stok dapur.
+            Kelola katalog nama bahan baku, kategori, dan satuan standar sebagai acuan pencatatan pembelian.
           </p>
         </div>
         <div>
@@ -114,27 +147,25 @@ export default function OwnerIngredients() {
             <span className="kpi-ic kpi-ic--red"><Icon name="box" size={18} /></span>
           </div>
           <strong className="kpi-val">{metrics.total}</strong>
-          <span className="kpi-sub">Terdaftar di master bahan</span>
+          <span className="kpi-sub">Terdaftar di katalog bahan</span>
         </article>
 
         <article className="kpi-card">
           <div className="kpi-top">
-            <span>Stok Terpenuhi (Aman)</span>
-            <span className="kpi-ic kpi-ic--ok"><Icon name="check" size={18} /></span>
+            <span>Kategori Aktif</span>
+            <span className="kpi-ic kpi-ic--orange"><Icon name="grid" size={18} /></span>
           </div>
-          <strong className="kpi-val">{metrics.safe}</strong>
-          <span className="kpi-sub">Di atas batas minimum</span>
+          <strong className="kpi-val">{metrics.activeCategories}</strong>
+          <span className="kpi-sub">Pengelompokan bahan baku</span>
         </article>
 
         <article className="kpi-card">
           <div className="kpi-top">
-            <span>Stok Rendah</span>
-            <span className="kpi-ic kpi-ic--warn"><Icon name="alert" size={18} /></span>
+            <span>Memiliki Riwayat Beli</span>
+            <span className="kpi-ic kpi-ic--ok"><Icon name="receipt" size={18} /></span>
           </div>
-          <strong className="kpi-val" style={{ color: metrics.lowStock > 0 ? 'var(--color-error)' : 'inherit' }}>
-            {metrics.lowStock}
-          </strong>
-          <span className="kpi-sub">Perlu segera dilakukan pembelian</span>
+          <strong className="kpi-val">{metrics.purchasedCount}</strong>
+          <span className="kpi-sub">Sudah pernah dicatat di pembelian</span>
         </article>
       </section>
 
@@ -182,22 +213,6 @@ export default function OwnerIngredients() {
             </span>
           </div>
 
-          {/* Dropdown Status Stok */}
-          <div className="filter-select-wrap" style={{ minWidth: 190 }}>
-            <select
-              className="filter-select"
-              value={lowStockOnly ? 'low' : 'all'}
-              onChange={(e) => { setLowStockOnly(e.target.value === 'low'); setPage(1); }}
-              aria-label="Pilih status ketersediaan stok"
-            >
-              <option value="all">Semua Status Stok</option>
-              <option value="low">⚠️ Hanya Stok Rendah</option>
-            </select>
-            <span className="filter-select-icon" aria-hidden="true">
-              <Icon name="chevronDown" size={16} />
-            </span>
-          </div>
-
           {hasFilter && (
             <button type="button" className="btn btn-outline btn-sm" onClick={resetFilters}>
               Atur Ulang Filter
@@ -213,21 +228,15 @@ export default function OwnerIngredients() {
       {!loading && !error && list.length === 0 && (
         <EmptyState
           title={hasFilter ? 'Tidak ada bahan yang cocok' : 'Belum ada bahan di master bahan'}
-          description={
+          text={
             hasFilter
               ? 'Coba sesuaikan kata kunci pencarian atau bersihkan filter kategori.'
               : 'Klik tombol Tambah Bahan Baru di atas untuk mulai mendaftarkan bahan baku.'
           }
           action={
-            hasFilter ? (
-              <button type="button" className="btn btn-outline" onClick={resetFilters}>
-                Bersihkan Filter
-              </button>
-            ) : (
-              <button type="button" className="btn btn-primary" onClick={handleOpenAdd}>
-                <Icon name="plus" size={16} /> Tambah Bahan Pertama
-              </button>
-            )
+            hasFilter
+              ? { label: 'Bersihkan Filter', onClick: resetFilters }
+              : { label: 'Tambah Bahan Pertama', onClick: handleOpenAdd }
           }
         />
       )}
@@ -238,24 +247,23 @@ export default function OwnerIngredients() {
             <table className="owner-table">
               <thead>
                 <tr>
-                  <th style={{ width: 95 }}>Kode</th>
+                  <th style={{ width: 105 }}>Kode</th>
                   <th>Nama Bahan</th>
                   <th>Kategori</th>
-                  <th style={{ textAlign: 'center', width: 90 }}>Satuan</th>
-                  <th style={{ textAlign: 'center', width: 120 }}>Stok Saat Ini</th>
-                  <th style={{ textAlign: 'center', width: 120 }}>Batas Minimum</th>
-                  <th style={{ textAlign: 'center', width: 130 }}>Status Stok</th>
+                  <th style={{ textAlign: 'center', width: 95 }}>Satuan</th>
+                  <th style={{ textAlign: 'right', width: 170 }}>Harga Beli Terakhir</th>
+                  <th style={{ textAlign: 'center', width: 145 }}>Terakhir Dibeli</th>
                   <th style={{ textAlign: 'center', width: 150 }}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {paged.map((ing) => {
-                  const isLow = Number(ing.currentStock) <= Number(ing.minStock);
+                  const lastTx = latestPurchaseByIng.get(String(ing.id));
                   return (
                     <tr key={ing.id}>
                       <td>
-                        <span style={{ fontSize: '0.88rem', color: 'var(--color-text-muted)', fontWeight: 500 }}>
-                          {ing.id}
+                        <span style={{ fontSize: '0.86rem', fontFamily: 'monospace', color: 'var(--color-text-muted)', fontWeight: 600 }}>
+                          {ing.code || ing.id}
                         </span>
                       </td>
                       <td>
@@ -273,32 +281,19 @@ export default function OwnerIngredients() {
                           {ing.unit}
                         </span>
                       </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <span
-                          style={{
-                            fontSize: '0.88rem',
-                            fontWeight: 600,
-                            color: isLow ? 'var(--color-error)' : 'var(--color-text-main)',
-                          }}
-                        >
-                          {ing.currentStock} {ing.unit}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <span style={{ fontSize: '0.88rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>
-                          {ing.minStock} {ing.unit}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        {isLow ? (
-                          <span className="badge badge--error" style={{ fontSize: '0.82rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
-                            <Icon name="alert" size={12} /> Stok Rendah
+                      <td style={{ textAlign: 'right' }}>
+                        {lastTx ? (
+                          <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
+                            {rupiah(lastTx.unitPrice)} <span className="muted" style={{ fontWeight: 400 }}>/ {ing.unit}</span>
                           </span>
                         ) : (
-                          <span className="badge badge--success" style={{ fontSize: '0.82rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
-                            <Icon name="check" size={12} /> Normal
-                          </span>
+                          <span className="muted" style={{ fontSize: '0.84rem' }}>Belum ada transaksi</span>
                         )}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <span style={{ fontSize: '0.86rem', color: 'var(--color-text-muted)' }}>
+                          {lastTx?.purchaseDate ? formatDateShort(lastTx.purchaseDate) : '—'}
+                        </span>
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6 }}>
