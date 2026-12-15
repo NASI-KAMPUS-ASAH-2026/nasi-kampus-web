@@ -18,6 +18,7 @@ export async function getKitchenReport(req, res) {
     // Ambil semua order yang relevan (bukan Menunggu Konfirmasi & bukan Dibatalkan)
     const confirmedOrders = await prisma.order.findMany({
       where: {
+        isActive: true,
         status: {
           notIn: ['Menunggu Konfirmasi & DP', 'Dibatalkan'],
         },
@@ -71,7 +72,7 @@ export async function getOwnerReport(req, res) {
 
     const [orders, purchases, ingredients] = await Promise.all([
       prisma.order.findMany({
-        where: { createdAt: { gte: sinceDate } },
+        where: { isActive: true, createdAt: { gte: sinceDate } },
         include: { items: true },
       }),
       prisma.purchase.findMany({

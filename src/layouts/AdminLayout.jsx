@@ -6,7 +6,6 @@ import { useTheme } from '../context/ThemeContext';
 import { useScrollToTopOnNavigate } from './CustomerLayout';
 import { adminAuth } from '../services/adminAuth';
 import { getOwnerOrders } from '../services/api';
-import { ADMIN_DUMMY_ORDERS } from '../data/adminDummyData';
 
 const NAV = [
   { to: '/admin/orders', label: 'Manajemen Pesanan', icon: 'list' },
@@ -17,7 +16,7 @@ const NAV = [
 export default function AdminLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [orders, setOrders] = useState(() => ADMIN_DUMMY_ORDERS.map(o => ({ ...o })));
+  const [orders, setOrders] = useState([]);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
@@ -27,7 +26,7 @@ export default function AdminLayout() {
   const refreshOrders = async () => {
     try {
       const list = await getOwnerOrders();
-      if (Array.isArray(list) && list.length > 0) {
+      if (Array.isArray(list)) {
         setOrders(list);
       }
     } catch (err) {

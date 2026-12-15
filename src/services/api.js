@@ -272,7 +272,7 @@ export async function getOwnerOrder(id) {
 /**
  * Perbarui status pesanan oleh admin / pemilik (Live Monitoring)
  */
-export async function updateOrderStatus(id, newStatus, { dpAmount, dpNotes } = {}) {
+export async function updateOrderStatus(id, newStatus, { dpAmount, dpNotes, note } = {}) {
   try {
     const res = await fetch(`${API_BASE}/orders/${id}/status`, {
       method: 'PATCH',
@@ -284,6 +284,7 @@ export async function updateOrderStatus(id, newStatus, { dpAmount, dpNotes } = {
         status: newStatus,
         dpAmount: dpAmount != null ? dpAmount : undefined,
         dpNotes,
+        note,
       }),
     });
 
@@ -295,6 +296,30 @@ export async function updateOrderStatus(id, newStatus, { dpAmount, dpNotes } = {
     return normalizeOrder(data.data);
   } catch (err) {
     console.error('Error updateOrderStatus:', err);
+    throw err;
+  }
+}
+
+/**
+ * Nonaktifkan / soft-delete pesanan oleh Admin (tetap tersimpan di database)
+ */
+export async function deactivateOrder(id) {
+  try {
+    const res = await fetch(`${API_BASE}/orders/${id}`, {
+      method: 'DELETE',
+      headers: {
+        ...authHelper.getAuthHeaders(),
+      },
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Gagal menonaktifkan pesanan.');
+    }
+
+    return data;
+  } catch (err) {
+    console.error('Error deactivateOrder:', err);
     throw err;
   }
 }

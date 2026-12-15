@@ -5,7 +5,7 @@ import { rupiah, formatDate, formatDateShort } from '../../utils/format';
 import { AdminStatusBadge, PaymentBadge } from '../../components/ui/Badges';
 import { ADMIN_ORDER_STATUSES, ADMIN_PAYMENT_STATUSES } from '../../data/adminDummyData';
 import { products } from '../../data/products';
-import { updateOrderStatus } from '../../services/api';
+import { deactivateOrder, updateOrderStatus } from '../../services/api';
 
 export default function AdminOrders() {
   const { orders, setOrders, refreshOrders } = useOutletContext();
@@ -27,6 +27,14 @@ export default function AdminOrders() {
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteTargetOrder, setDeleteTargetOrder] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showCompleteDialog, setShowCompleteDialog] = useState(false);
+  const [completeTargetOrder, setCompleteTargetOrder] = useState(null);
+  const [isCompleting, setIsCompleting] = useState(false);
+
+  const isReadyForPickup = (status) => status === 'Menunggu Jemputan' || status === 'Siap Dijemput' || status === 'Menunggu Pengambilan';
 
   // Edit Form State
   const [editPickupDate, setEditPickupDate] = useState('');
@@ -137,6 +145,74 @@ export default function AdminOrders() {
     }
     setShowRejectDialog(false);
     setRejectReason('');
+  };
+
+  const openDeleteDialog = (order) => {
+    setDeleteTargetOrder(order);
+    setShowDeleteDialog(true);
+  };
+
+  const handleDeactivateOrder = async () => {
+    if (!deleteTargetOrder) return;
+    setIsDeleting(true);
+    try {
+      await deactivateOrder(deleteTargetOrder.id);
+      const removedId = deleteTargetOrder.id;
+      setOrders(prev => prev.filter(o => o.id !== removedId));
+      if (activeOrder && activeOrder.id === removedId) {
+        setActiveOrder(null);
+      }
+      if (refreshOrders) {
+        try { await refreshOrders(); } catch {}
+      }
+      setShowDeleteDialog(false);
+      setDeleteTargetOrder(null);
+    } catch (err) {
+      console.error('Error deactivating order:', err);
+      alert(err.message || 'Gagal menonaktifkan pesanan.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const openCompleteDialog = (order) => {
+    setCompleteTargetOrder(order);
+    setShowCompleteDialog(true);
+  };
+
+  const handleCompleteOrder = async () => {
+    if (!completeTargetOrder) return;
+    setIsCompleting(true);
+    try {
+      await updateOrderStatus(completeTargetOrder.id, 'Selesai', {
+        note: 'Pesanan telah diambil pelanggan dan ditandai Selesai oleh Admin.',
+      });
+      const targetId = completeTargetOrder.id;
+      setOrders(prev => prev.map(o => {
+        if (o.id !== targetId) return o;
+        return {
+          ...o,
+          status: 'Selesai',
+          editHistory: [
+            ...(o.editHistory || []),
+            {
+              changedAt: new Date().toISOString(),
+              description: 'Pesanan ditandai Selesai oleh Admin setelah siap diambil.',
+            },
+          ],
+        };
+      }));
+      if (refreshOrders) {
+        try { await refreshOrders(); } catch {}
+      }
+      setShowCompleteDialog(false);
+      setCompleteTargetOrder(null);
+    } catch (err) {
+      console.error('Error completing order:', err);
+      alert(err.message || 'Gagal menandai pesanan selesai.');
+    } finally {
+      setIsCompleting(false);
+    }
   };
 
   // Open Edit Modal
@@ -295,7 +371,7 @@ export default function AdminOrders() {
               >
                 <option value="ALL">Semua Status Pesanan</option>
                 {ADMIN_ORDER_STATUSES.map(s => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s}>{s === 'Menunggu Jemputan' ? 'Menunggu Pengambilan' : s}</option>
                 ))}
               </select>
               <Icon name="chevronDown" size={16} className="filter-select-icon" />
@@ -367,7 +443,7 @@ export default function AdminOrders() {
                 <th className="text-right" style={{ width: '140px' }}>Total Pesanan</th>
                 <th className="text-center" style={{ width: '170px' }}>Status Pesanan</th>
                 <th className="text-center" style={{ width: '110px' }}>Status Pembayaran</th>
-                <th className="text-center" style={{ width: '100px' }}>Aksi</th>
+                <th className="text-center" style={{ width: '190px' }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -396,14 +472,34 @@ export default function AdminOrders() {
                     <td className="text-center"><AdminStatusBadge status={o.status} /></td>
                     <td className="text-center"><PaymentBadge status={o.paymentStatus} /></td>
                     <td className="text-center" style={{ whiteSpace: 'nowrap' }}>
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-xs"
-                        style={{ minWidth: '72px', justifyContent: 'center' }}
-                        onClick={() => setActiveOrder(o)}
-                      >
-                        Detail
-                      </button>
+                      <div className="admin-actions-cell">
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-xs"
+                          onClick={() => setActiveOrder(o)}
+                        >
+                          Detail
+                        </button>
+                        {isReadyForPickup(o.status) && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-xs admin-btn-complete"
+                            title="Tandai pesanan telah selesai diambil"
+                            onClick={() => openCompleteDialog(o)}
+                          >
+                            <Icon name="check" size={13} /> Selesai
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-xs admin-btn-delete"
+                          title="Hapus / Nonaktifkan pesanan dari tampilan website"
+                          aria-label="Nonaktifkan pesanan"
+                          onClick={() => openDeleteDialog(o)}
+                        >
+                          <Icon name="trash" size={14} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -414,7 +510,7 @@ export default function AdminOrders() {
       </div>
 
       {/* ================= MODAL DETAIL PESANAN ================= */}
-      {activeOrder && !showEditModal && !showConfirmDialog && !showRejectDialog && (
+      {activeOrder && !showEditModal && !showConfirmDialog && !showRejectDialog && !showDeleteDialog && !showCompleteDialog && (
         <div className="kitchen-modal-backdrop" onClick={() => setActiveOrder(null)}>
           <div className="kitchen-modal" style={{ maxWidth: 680 }} onClick={e => e.stopPropagation()}>
             <div className="kitchen-modal-head">
@@ -557,8 +653,8 @@ export default function AdminOrders() {
               )}
             </div>
 
-            <div className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
+            <div className="kitchen-modal-foot">
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 {(activeOrder.status === 'Menunggu Konfirmasi' || activeOrder.status === 'Menunggu Konfirmasi & DP') && (
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button
@@ -582,7 +678,7 @@ export default function AdminOrders() {
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
-                    style={{ background: '#16a34a', borderColor: '#16a34a', marginRight: 8 }}
+                    style={{ background: '#16a34a', borderColor: '#16a34a' }}
                     onClick={() => {
                       const targetId = activeOrder.id;
                       setActiveOrder(null);
@@ -596,7 +692,7 @@ export default function AdminOrders() {
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
-                    style={{ background: '#0284c7', borderColor: '#0284c7', marginRight: 8 }}
+                    style={{ background: '#0284c7', borderColor: '#0284c7' }}
                     onClick={() => {
                       const targetId = activeOrder.id;
                       setActiveOrder(null);
@@ -604,6 +700,16 @@ export default function AdminOrders() {
                     }}
                   >
                     <Icon name="wallet" size={16} /> Input Pelunasan Sisa Tagihan &rarr;
+                  </button>
+                )}
+                {isReadyForPickup(activeOrder.status) && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ background: '#16a34a', borderColor: '#16a34a' }}
+                    onClick={() => openCompleteDialog(activeOrder)}
+                  >
+                    <Icon name="check" size={16} /> Tandai Selesai
                   </button>
                 )}
                 {activeOrder.status === 'Dikonfirmasi' && (
@@ -616,9 +722,18 @@ export default function AdminOrders() {
                   </button>
                 )}
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setActiveOrder(null)}>
-                Tutup
-              </button>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginLeft: 'auto' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm admin-btn-delete-text"
+                  onClick={() => openDeleteDialog(activeOrder)}
+                >
+                  <Icon name="trash" size={15} /> Hapus
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setActiveOrder(null)}>
+                  Tutup
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -859,6 +974,83 @@ export default function AdminOrders() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= DIALOG TANDAI PESANAN SELESAI ================= */}
+      {showCompleteDialog && completeTargetOrder && (
+        <div className="kitchen-modal-backdrop" onClick={() => !isCompleting && setShowCompleteDialog(false)}>
+          <div className="kitchen-modal" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
+            <div className="kitchen-modal-head">
+              <h3 style={{ margin: 0, fontSize: 16, color: '#16a34a' }}>Tandai Pesanan Selesai</h3>
+              <button type="button" className="owner-close-btn" disabled={isCompleting} onClick={() => setShowCompleteDialog(false)}>
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+            <div className="kitchen-modal-body">
+              <p style={{ margin: '0 0 12px' }}>
+                Apakah pesanan <strong>{completeTargetOrder.id}</strong> atas nama <strong>{completeTargetOrder.customerName}</strong> sudah diambil dan selesai diproses?
+              </p>
+              {completeTargetOrder.paymentStatus !== 'Lunas' && (
+                <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '10px 12px', borderRadius: 8, fontSize: 13, marginBottom: 10 }}>
+                  ⚠️ <strong>Catatan Pembayaran:</strong> Status pembayaran masih <strong>{completeTargetOrder.paymentStatus}</strong> (Sisa tagihan: <strong>{rupiah(Math.max(0, completeTargetOrder.total - (completeTargetOrder.totalPaid || 0)))}</strong>). Anda tetap dapat menandai selesai di sini, atau lunasi terlebih dahulu di menu <strong>Pembayaran</strong>.
+                </div>
+              )}
+              <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+                Status pesanan akan diperbarui menjadi <strong>"Selesai"</strong> di sistem dan di halaman Lacak Pesanan pelanggan.
+              </p>
+            </div>
+            <div className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={isCompleting} onClick={() => setShowCompleteDialog(false)}>
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ background: '#16a34a', borderColor: '#16a34a' }}
+                disabled={isCompleting}
+                onClick={handleCompleteOrder}
+              >
+                {isCompleting ? 'Menyimpan...' : 'Ya, Tandai Selesai'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= DIALOG NONAKTIFKAN / HAPUS PESANAN ================= */}
+      {showDeleteDialog && deleteTargetOrder && (
+        <div className="kitchen-modal-backdrop" onClick={() => !isDeleting && setShowDeleteDialog(false)}>
+          <div className="kitchen-modal" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
+            <div className="kitchen-modal-head">
+              <h3 style={{ margin: 0, fontSize: 16, color: 'var(--error, #dc2626)' }}>Nonaktifkan Pesanan</h3>
+              <button type="button" className="owner-close-btn" disabled={isDeleting} onClick={() => setShowDeleteDialog(false)}>
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+            <div className="kitchen-modal-body">
+              <p style={{ margin: '0 0 10px' }}>
+                Apakah Anda yakin ingin menonaktifkan pesanan <strong>{deleteTargetOrder.id}</strong> atas nama <strong>{deleteTargetOrder.customerName}</strong>?
+              </p>
+              <p className="muted" style={{ fontSize: 13, margin: 0, padding: '10px 12px', background: 'var(--bg-subtle, #f8f6f0)', borderRadius: 8 }}>
+                Pesanan ini akan <strong>dihapus dari tampilan website</strong> (Manajemen Pesanan, Pembayaran, Dapur, Owner, dan Lacak Pesanan), namun <strong>datanya tetap tersimpan aman di database</strong>.
+              </p>
+            </div>
+            <div className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={isDeleting} onClick={() => setShowDeleteDialog(false)}>
+                Batal
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ background: 'var(--error, #dc2626)', borderColor: 'var(--error, #dc2626)' }}
+                disabled={isDeleting}
+                onClick={handleDeactivateOrder}
+              >
+                {isDeleting ? 'Menonaktifkan...' : 'Ya, Nonaktifkan'}
+              </button>
+            </div>
           </div>
         </div>
       )}

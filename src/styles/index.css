@@ -10330,6 +10330,71 @@ code, pre {
   white-space: nowrap;
 }
 
+.admin-actions-cell .btn-xs {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 11px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.admin-btn-complete {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+
+.admin-btn-complete:hover:not(:disabled) {
+  background: #15803d;
+  border-color: #15803d;
+  color: #fff;
+}
+
+.admin-btn-delete {
+  width: 32px;
+  min-width: 32px;
+  padding: 0 !important;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+.admin-btn-delete:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+.admin-btn-delete-text {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+.admin-btn-delete-text:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #f87171;
+  color: #b91c1c;
+}
+
+[data-theme="dark"] .admin-btn-delete,
+[data-theme="dark"] .admin-btn-delete-text {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #f87171;
+}
+
+[data-theme="dark"] .admin-btn-delete:hover:not(:disabled),
+[data-theme="dark"] .admin-btn-delete-text:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.25);
+  border-color: rgba(248, 113, 113, 0.6);
+  color: #fca5a5;
+}
+
 /* Prevent modal tables from being broken into vertical block cards by mobile container queries */
 .kitchen-modal .table-wrapper {
   overflow-x: auto !important;

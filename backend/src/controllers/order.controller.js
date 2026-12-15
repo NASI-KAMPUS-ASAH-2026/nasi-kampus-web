@@ -144,6 +144,7 @@ export async function trackOrder(req, res) {
 
     const orders = await prisma.order.findMany({
       where: {
+        isActive: true,
         OR: whereConditions,
       },
       include: {
@@ -168,8 +169,11 @@ export async function trackOrder(req, res) {
 export async function getOrder(req, res) {
   try {
     const { code } = req.params;
-    const order = await prisma.order.findUnique({
-      where: { orderCode: code },
+    const order = await prisma.order.findFirst({
+      where: {
+        orderCode: code,
+        isActive: true,
+      },
       include: {
         items: true,
         history: {
@@ -197,7 +201,9 @@ export async function getOrders(req, res) {
     const { q, status, from, to, date, page = 1, limit = 50 } = req.query;
     const role = req.user?.role;
 
-    const where = {};
+    const where = {
+      isActive: true,
+    };
 
     // Khusus dapur: tidak boleh melihat pesanan Menunggu Konfirmasi & DP atau Dibatalkan jika tidak diminta spesifik
     if (role === 'kitchen') {
@@ -272,26 +278,30 @@ export async function getOrders(req, res) {
   }
 }
 
+async function findActiveOrder(id) {
+  const orderId = isNaN(Number(id)) ? null : parseInt(id, 10);
+  return prisma.order.findFirst({
+    where: {
+      isActive: true,
+      OR: [
+        ...(orderId ? [{ id: orderId }] : []),
+        { orderCode: id },
+      ],
+    },
+  });
+}
+
 /**
  * Perbarui status pesanan (Authenticated - Admin / Owner / Kitchen)
  */
 export async function updateOrderStatus(req, res) {
   try {
     const { id } = req.params;
-    const { status: newStatus, dpAmount, dpNotes } = req.body;
+    const { status: newStatus, dpAmount, dpNotes, note: customNote } = req.body;
     const role = req.user?.role;
     const userName = req.user?.name || 'Staff';
 
-    // Cari order
-    const orderId = isNaN(Number(id)) ? null : parseInt(id, 10);
-    const order = await prisma.order.findFirst({
-      where: {
-        OR: [
-          ...(orderId ? [{ id: orderId }] : []),
-          { orderCode: id },
-        ],
-      },
-    });
+    const order = await findActiveOrder(id);
 
     if (!order) {
       return res.status(404).json({ success: false, message: `Pesanan "${id}" tidak ditemukan.` });
@@ -316,7 +326,7 @@ export async function updateOrderStatus(req, res) {
       }
     }
 
-    let note = `Status diperbarui menjadi "${newStatus}" oleh ${userName} (${role}).`;
+    let note = customNote || `Status diperbarui menjadi "${newStatus}" oleh ${userName} (${role}).`;
     let storedDpNotes = null;
 
     if (dpNotes) {
@@ -388,6 +398,7 @@ export async function getOrderSummary(req, res) {
 
     const orders = await prisma.order.findMany({
       where: {
+        isActive: true,
         createdAt: { gte: sinceDate },
       },
       include: {
@@ -473,5 +484,52 @@ export async function getOrderSummary(req, res) {
   } catch (error) {
     console.error('Error getOrderSummary:', error);
     return res.status(500).json({ success: false, message: 'Gagal mengambil ringkasan pesanan.', error: error.message });
+  }
+}
+
+/**
+ * Soft delete / nonaktifkan pesanan oleh Admin
+ * Data tetap tersimpan di database (is_active = false), hanya disembunyikan dari tampilan website
+ */
+export async function deactivateOrder(req, res) {
+  try {
+    const { id } = req.params;
+    const role = req.user?.role;
+    const userName = req.user?.name || 'Admin';
+
+    if (role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Hanya Admin yang dapat menonaktifkan atau menghapus pesanan dari tampilan website.',
+      });
+    }
+
+    const order = await findActiveOrder(id);
+    if (!order) {
+      return res.status(404).json({ success: false, message: `Pesanan "${id}" tidak ditemukan.` });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.orderHistory.create({
+        data: {
+          orderId: order.id,
+          status: order.status,
+          note: `Pesanan dinonaktifkan (dihapus dari tampilan website) oleh ${userName}.`,
+        },
+      });
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: { isActive: false },
+      });
+    });
+
+    return res.json({
+      success: true,
+      message: `Pesanan "${order.orderCode}" berhasil dinonaktifkan dan dihapus dari tampilan website.`,
+    });
+  } catch (error) {
+    console.error('Error deactivateOrder:', error);
+    return res.status(500).json({ success: false, message: 'Gagal menonaktifkan pesanan.', error: error.message });
   }
 }

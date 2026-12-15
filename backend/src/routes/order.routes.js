@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import {
   createOrder,
+  deactivateOrder,
   getOrder,
   getOrders,
   getOrderSummary,
@@ -52,6 +53,8 @@ router.get('/:code', getOrder);
 // Endpoint terproteksi
 router.get('/', authenticate, authorize('owner', 'admin', 'kitchen'), getOrders);
 router.patch('/:id/status', authenticate, authorize('admin', 'kitchen'), updateOrderStatus);
+router.patch('/:id/deactivate', authenticate, authorize('admin'), deactivateOrder);
+router.delete('/:id', authenticate, authorize('admin'), deactivateOrder);
 
 // Upload bukti transfer pembayaran (Admin only)
 router.post('/upload-proof', authenticate, authorize('admin'), uploadPayment.array('files', 5), (req, res) => {

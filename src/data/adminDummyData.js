@@ -326,12 +326,13 @@ export function buildAdminCustomers(orders) {
 
 // Status pesanan Admin
 export const ADMIN_ORDER_STATUSES = [
-  'Menunggu Konfirmasi',
+  'Menunggu Konfirmasi & DP',
   'Dikonfirmasi',
-  'Ditolak',
+  'DP Diterima & Masuk Antrean',
   'Sedang Dipersiapkan',
-  'Siap Dijemput',
+  'Menunggu Jemputan',
   'Selesai',
+  'Dibatalkan',
 ];
 
 // Status pembayaran Admin
