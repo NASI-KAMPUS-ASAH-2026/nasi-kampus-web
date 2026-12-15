@@ -133,7 +133,7 @@ export default function Home() {
               <span className="hero-editorial-main">Nasi Kampus</span>
             </h1>
             <p className="hero-editorial-lead">
-              Menyajikan Nasi Kotak &amp; Snack Box higienis untuk kegiatan kampus, kantor, dan acara keluarga.
+              Nasi Kotak &amp; Snack Box · Hangat &amp; Higienis
             </p>
           </header>
 
@@ -280,7 +280,6 @@ export default function Home() {
                     <div className="home-group-head">
                       <div>
                         <h3 className="home-group-title">Paket Nasi Kotak</h3>
-                        <p className="home-group-sub">Sajian nasi lengkap, ayam krispi/bumbu, lalapan &amp; sambal</p>
                       </div>
                       <Link to="/menu?kategori=nasi-box" className="home-group-link">
                         Lihat Semua Nasi Kotak ({catCounts['nasi-box']}) <Icon name="arrow" size={14} />
@@ -299,7 +298,6 @@ export default function Home() {
                     <div className="home-group-head">
                       <div>
                         <h3 className="home-group-title">Pilihan Snack Box</h3>
-                        <p className="home-group-sub">Kue basah &amp; kering higienis, air mineral, cocok untuk seminar &amp; rapat</p>
                       </div>
                       <Link to="/menu?kategori=snack-box" className="home-group-link">
                         Lihat Semua Snack Box ({catCounts['snack-box']}) <Icon name="arrow" size={14} />

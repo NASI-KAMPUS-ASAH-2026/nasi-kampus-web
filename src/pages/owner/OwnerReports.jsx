@@ -78,7 +78,7 @@ export default function OwnerReports() {
           onClick={() => setActiveTab('purchases')}
           style={{ gap: 6 }}
         >
-          <Icon name="receipt" size={16} /> Laporan Pembelian &amp; Stok Bahan
+          <Icon name="receipt" size={16} /> Laporan Pembelian Bahan
         </button>
       </div>
 
@@ -214,7 +214,7 @@ export default function OwnerReports() {
         </>
       )}
 
-      {/* ================= TAB 2: LAPORAN PEMBELIAN & PENGELOLAAN STOK ================= */}
+      {/* ================= TAB 2: LAPORAN PEMBELIAN BAHAN BAKU ================= */}
       {activeTab === 'purchases' && (
         <>
           {pLoading && <BlockSkeleton h={420} label="Memuat laporan pembelian bahan" />}

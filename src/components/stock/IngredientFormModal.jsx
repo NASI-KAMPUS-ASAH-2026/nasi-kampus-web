@@ -16,8 +16,6 @@ export default function IngredientFormModal({ isOpen, onClose, ingredient, onSuc
   const [category, setCategory] = useState(INGREDIENT_CATEGORIES[0]);
   const [unit, setUnit] = useState('kg');
   const [customUnit, setCustomUnit] = useState('');
-  const [minStock, setMinStock] = useState('10');
-  const [initialStock, setInitialStock] = useState('0');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -32,15 +30,11 @@ export default function IngredientFormModal({ isOpen, onClose, ingredient, onSuc
         setUnit('custom');
         setCustomUnit(ingredient.unit || '');
       }
-      setMinStock(String(ingredient.minStock ?? 10));
-      setInitialStock(String(ingredient.currentStock ?? 0));
     } else {
       setName('');
       setCategory(INGREDIENT_CATEGORIES[0]);
       setUnit('kg');
       setCustomUnit('');
-      setMinStock('10');
-      setInitialStock('0');
     }
     setError('');
   }, [ingredient, isOpen]);
@@ -63,8 +57,6 @@ export default function IngredientFormModal({ isOpen, onClose, ingredient, onSuc
       return;
     }
 
-    const validMinStock = Math.max(0, Number(minStock) || 0);
-
     setLoading(true);
     try {
       if (isEdit) {
@@ -72,17 +64,15 @@ export default function IngredientFormModal({ isOpen, onClose, ingredient, onSuc
           name: trimmedName,
           category,
           unit: finalUnit,
-          minStock: validMinStock,
         });
         show(`Bahan "${trimmedName}" berhasil diperbarui.`, { tone: 'success' });
       } else {
-        const validInitialStock = Math.max(0, Number(initialStock) || 0);
         await createIngredient({
           name: trimmedName,
           category,
           unit: finalUnit,
-          initialStock: validInitialStock,
-          minStock: validMinStock,
+          initialStock: 0,
+          minStock: 0,
         });
         show(`Bahan "${trimmedName}" berhasil ditambahkan ke Master Bahan.`, { tone: 'success' });
       }
@@ -195,47 +185,18 @@ export default function IngredientFormModal({ isOpen, onClose, ingredient, onSuc
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: isEdit ? '1fr' : '1fr 1fr', gap: 14 }}>
-              {!isEdit && (
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: 6 }}>
-                    Stok Awal
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    className="input"
-                    style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'inherit' }}
-                    value={initialStock}
-                    onChange={(e) => setInitialStock(e.target.value)}
-                    placeholder="0"
-                  />
-                  <small className="muted" style={{ display: 'block', marginTop: 4, fontSize: '0.78rem' }}>
-                    Stok awal sebelum pencatatan transaksi pembelian.
-                  </small>
-                </div>
-              )}
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: 6 }}>
-                  Batas Stok Minimum <span style={{ color: 'var(--brand-red)' }}>*</span>
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="any"
-                  className="input"
-                  style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'inherit' }}
-                  value={minStock}
-                  onChange={(e) => setMinStock(e.target.value)}
-                  placeholder="10"
-                  required
-                />
-                <small className="muted" style={{ display: 'block', marginTop: 4, fontSize: '0.78rem' }}>
-                  Peringatan stok rendah akan aktif jika stok ≤ batas ini.
-                </small>
-              </div>
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: 8,
+                background: 'var(--color-surface-subtle)',
+                border: '1px solid var(--color-border)',
+                fontSize: '0.82rem',
+                color: 'var(--color-text-muted)',
+                lineHeight: 1.45,
+              }}
+            >
+              Jumlah dan harga satuan dicatat langsung saat transaksi di menu <strong>Pembelian Bahan</strong> agar selalu mengikuti harga pasar aktual.
             </div>
           </div>
 

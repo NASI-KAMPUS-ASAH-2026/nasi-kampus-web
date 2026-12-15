@@ -50,7 +50,7 @@ export default function PurchaseFormModal({
       if (Array.isArray(purchase.items) && purchase.items.length > 0) {
         setItems(
           purchase.items.map((i) => ({
-            ingredientId: i.ingredientId,
+            ingredientId: String(i.ingredientId),
             qty: String(i.qty),
             unitPrice: String(i.unitPrice),
             unit: i.unit,
@@ -70,16 +70,16 @@ export default function PurchaseFormModal({
     setShowConfirm(false);
   }, [purchase, isOpen]);
 
-  // Lookup map bahan berdasarkan ID
+  // Lookup map bahan berdasarkan ID (dinormalisasi ke string agar cocok dengan nilai <select>)
   const ingMap = useMemo(() => {
     const map = new Map();
-    availableIngredients.forEach((ing) => map.set(ing.id, ing));
+    availableIngredients.forEach((ing) => map.set(String(ing.id), ing));
     return map;
   }, [availableIngredients]);
 
   // ID bahan yang sudah dipilih di baris manapun
   const selectedIngIds = useMemo(() => {
-    return new Set(items.map((i) => i.ingredientId).filter(Boolean));
+    return new Set(items.map((i) => String(i.ingredientId)).filter(Boolean));
   }, [items]);
 
   if (!isOpen) return null;
@@ -194,7 +194,7 @@ export default function PurchaseFormModal({
       supplier: supplier.trim(),
       notes: notes.trim(),
       items: items.map((i) => ({
-        ingredientId: i.ingredientId,
+        ingredientId: Number(i.ingredientId) || i.ingredientId,
         qty: Number(i.qty),
         unitPrice: Number(i.unitPrice),
       })),
@@ -204,12 +204,12 @@ export default function PurchaseFormModal({
     try {
       if (isEdit) {
         await updatePurchase(purchase.id, payload, currentUser);
-        show(`Transaksi pembelian ${purchase.id} berhasil diperbarui & stok disesuaikan.`, {
+        show(`Transaksi pembelian ${purchase.id} berhasil diperbarui.`, {
           tone: 'success',
         });
       } else {
         const res = await createPurchase(payload);
-        show(`Transaksi ${res.id} berhasil disimpan & stok otomatis bertambah.`, {
+        show(`Transaksi ${res.id} berhasil disimpan ke riwayat pembelian.`, {
           tone: 'success',
         });
       }
@@ -281,8 +281,8 @@ export default function PurchaseFormModal({
               </h3>
               <p className="muted" style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.5 }}>
                 {isEdit
-                  ? `Anda akan memperbarui transaksi "${purchase.id}". Sistem akan mengoreksi pengaruh stok pembelian lama dan menerapkan kuantitas stok yang baru.`
-                  : 'Pastikan data transaksi dan jumlah pembelian sudah benar. Stok seluruh bahan yang dibeli akan otomatis bertambah secara akumulatif setelah transaksi disimpan.'}
+                  ? `Anda akan memperbarui transaksi "${purchase.id}". Pastikan tanggal, pemasok, jumlah, dan harga satuan sudah sesuai nota pembelian.`
+                  : 'Pastikan data transaksi, jumlah, dan harga satuan sudah sesuai nota sebelum dicatat ke riwayat pengeluaran bahan baku.'}
               </p>
             </div>
 
@@ -345,7 +345,7 @@ export default function PurchaseFormModal({
                   </>
                 ) : (
                   <>
-                    <Icon name="check" size={16} /> Ya, Simpan Transaksi &amp; Perbarui Stok
+                    <Icon name="check" size={16} /> Ya, Simpan Transaksi
                   </>
                 )}
               </button>
@@ -473,10 +473,11 @@ export default function PurchaseFormModal({
                           >
                             <option value="">-- Pilih Bahan --</option>
                             {availableIngredients.map((ing) => {
+                              const ingKey = String(ing.id);
                               // Cegah duplikasi: disable pilihan jika sudah dipilih di baris lain
-                              const isTaken = selectedIngIds.has(ing.id) && ing.id !== row.ingredientId;
+                              const isTaken = selectedIngIds.has(ingKey) && ingKey !== String(row.ingredientId);
                               return (
-                                <option key={ing.id} value={ing.id} disabled={isTaken}>
+                                <option key={ing.id} value={ingKey} disabled={isTaken}>
                                   {ing.name} ({ing.unit}) {isTaken ? '— (Sudah dipilih)' : ''}
                                 </option>
                               );
