@@ -76,7 +76,7 @@ export default function PurchaseDetailModal({
 
             <div className="panel" style={{ padding: 12 }}>
               <span className="muted" style={{ fontSize: '0.78rem', display: 'block' }}>
-                Toko / Pemasok
+                Nama Toko
               </span>
               <strong style={{ fontSize: '0.94rem' }}>{purchase.supplier}</strong>
             </div>
@@ -114,10 +114,11 @@ export default function PurchaseDetailModal({
               Daftar Bahan ({items.length} jenis)
             </h3>
             <div
+              className="modal-table-scroll"
               style={{
                 border: '1px solid var(--color-border)',
                 borderRadius: 8,
-                overflow: 'hidden',
+                overflowX: 'auto',
               }}
             >
               <table
@@ -145,11 +146,11 @@ export default function PurchaseDetailModal({
                       </td>
                       <td>
                         <span className="badge badge--neutral" style={{ fontSize: '0.75rem' }}>
-                          {item.category}
+                          {item.category || '—'}
                         </span>
                       </td>
                       <td style={{ textAlign: 'center', fontWeight: 600 }}>
-                        {item.qty} {item.unit}
+                        {item.unit ? `${item.qty} ${item.unit}` : item.qty}
                       </td>
                       <td style={{ textAlign: 'right' }}>{rupiah(item.unitPrice)}</td>
                       <td style={{ textAlign: 'right', fontWeight: 600 }}>
@@ -191,6 +192,52 @@ export default function PurchaseDetailModal({
             >
               <strong style={{ display: 'block', marginBottom: 2 }}>Catatan:</strong>
               <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>{purchase.notes}</p>
+            </div>
+          )}
+
+          {/* Foto Struk Pembelanjaan */}
+          {purchase.receiptImage && (
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 8,
+                }}
+              >
+                <h3 style={{ fontSize: '0.96rem', margin: 0 }}>Foto Struk Pembelanjaan</h3>
+                <a
+                  href={purchase.receiptImage}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline btn-xs"
+                >
+                  Buka Ukuran Asli <Icon name="external" size={13} />
+                </a>
+              </div>
+              <div
+                style={{
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 8,
+                  padding: 10,
+                  background: 'var(--color-surface-subtle)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <img
+                  src={purchase.receiptImage}
+                  alt={`Foto struk pembelanjaan ${purchase.id}`}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: 340,
+                    objectFit: 'contain',
+                    borderRadius: 6,
+                  }}
+                />
+              </div>
             </div>
           )}
         </div>

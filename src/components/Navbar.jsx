@@ -8,9 +8,11 @@ import { useScrolled } from '../hooks/useMotion';
 export default function Navbar() {
   const { count } = useCart();
   const { theme, toggleTheme } = useTheme();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const scrolled = useScrolled(16);
   const isHome = pathname === '/';
+  const isCaraPesanActive = isHome && hash === '#cara-pesan';
+  const isBerandaActive = isHome && !isCaraPesanActive;
 
   return (
     <header className={`nav nav--glass${isHome ? ' nav--home' : ''}${scrolled ? ' nav--scrolled' : ''}`}>
@@ -26,16 +28,29 @@ export default function Navbar() {
 
         {/* Tengah (Desktop): Urutan Beranda -> Cara Pesan -> Menu -> Lacak Pesanan */}
         <nav id="nav-links" className="nav-pill-bar" aria-label="Navigasi utama">
-          <NavLink
+          <Link
             to="/"
-            end
-            className={({ isActive }) => `nav-pill-link${isActive ? ' is-active' : ''}`}
+            aria-current={isBerandaActive ? 'page' : undefined}
+            className={`nav-pill-link${isBerandaActive ? ' is-active' : ''}`}
+            onClick={() => {
+              if (isHome) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
           >
             Beranda
-          </NavLink>
-          <a href="/#cara-pesan" className="nav-pill-link">
+          </Link>
+          <Link
+            to="/#cara-pesan"
+            className={`nav-pill-link${isCaraPesanActive ? ' is-active' : ''}`}
+            onClick={() => {
+              if (isHome) {
+                document.getElementById('cara-pesan')?.scrollIntoView({ behavior: 'smooth' });
+              }
+            }}
+          >
             Cara Pesan
-          </a>
+          </Link>
           <NavLink
             to="/menu"
             className={({ isActive }) => `nav-pill-link${isActive ? ' is-active' : ''}`}

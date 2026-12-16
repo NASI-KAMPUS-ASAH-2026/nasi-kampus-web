@@ -22,6 +22,7 @@ import OwnerReports from './pages/owner/OwnerReports';
 import KitchenDashboard from './pages/kitchen/KitchenDashboard';
 import OwnerIngredients from './pages/owner/OwnerIngredients';
 import OwnerPurchases from './pages/owner/OwnerPurchases';
+import OwnerUsers from './pages/owner/OwnerUsers';
 import KitchenStock from './pages/kitchen/KitchenStock';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminOrders from './pages/admin/AdminOrders';
@@ -72,6 +73,7 @@ export default function App() {
                 <Route path="ingredients" element={<OwnerIngredients />} />
                 <Route path="purchases" element={<OwnerPurchases />} />
                 <Route path="reports" element={<OwnerReports />} />
+                <Route path="users" element={<OwnerUsers />} />
                 <Route path="*" element={<Navigate to="/owner/dashboard" replace />} />
               </Route>
 
@@ -79,8 +81,7 @@ export default function App() {
               <Route path="dapur" element={<KitchenLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<KitchenDashboard />} />
-                <Route path="stock" element={<KitchenStock defaultTab="stock" />} />
-                <Route path="purchases" element={<KitchenStock defaultTab="purchases" />} />
+                <Route path="purchases" element={<KitchenStock />} />
                 <Route path="*" element={<Navigate to="/dapur/dashboard" replace />} />
               </Route>
               <Route path="kitchen/*" element={<Navigate to="/dapur/dashboard" replace />} />

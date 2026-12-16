@@ -7,7 +7,7 @@ export const adminAuth = {
   isAuthenticated: () => {
     const user = authHelper.getUser();
     const token = authHelper.getToken();
-    return Boolean(token && (user?.role === 'admin' || user?.role === 'owner') || sessionStorage.getItem(KEY) === '1');
+    return Boolean(token && (user?.role === 'admin' || user?.role === 'owner'));
   },
   login: (token, user) => {
     sessionStorage.setItem(KEY, '1');

@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import Icon from '../../components/Icon';
-import { BlockSkeleton, EmptyState, ErrorState } from '../../components/States';
+import { BlockSkeleton, ErrorState } from '../../components/States';
 import { useToast } from '../../components/ui/Toast';
 import { useAsync } from '../../hooks/useAsync';
 import {
@@ -256,23 +256,34 @@ export default function OwnerIngredients() {
       {error && <ErrorState title="Gagal memuat master bahan" onRetry={reload} />}
 
       {!loading && !error && list.length === 0 && (
-        <EmptyState
-          title={hasFilter ? 'Tidak ada bahan yang cocok' : 'Belum ada bahan di master bahan'}
-          text={
-            hasFilter
-              ? 'Coba sesuaikan kata kunci pencarian atau bersihkan filter kategori.'
-              : 'Klik tombol Tambah Bahan Baru di atas untuk mulai mendaftarkan bahan baku.'
-          }
-          action={
-            hasFilter
-              ? { label: 'Bersihkan Filter', onClick: resetFilters }
-              : { label: 'Tambah Bahan Pertama', onClick: handleOpenAdd }
-          }
-        />
+        <div className="empty" style={{ maxWidth: 580, padding: '44px 32px' }}>
+          <div className="state-art" aria-hidden="true">
+            <span className="state-ring" />
+            <span className="state-ring state-ring--2" />
+            <span className="state-ic">
+              <Icon name="box" size={34} strokeWidth={1.8} />
+            </span>
+          </div>
+          <h2 style={{ margin: hasFilter ? '0 0 8px' : 0 }}>
+            {hasFilter ? 'Tidak ada bahan yang cocok' : 'Belum ada bahan di master bahan'}
+          </h2>
+          {hasFilter && (
+            <>
+              <p style={{ margin: '0 0 20px', lineHeight: 1.55 }}>
+                Coba sesuaikan kata kunci pencarian atau bersihkan filter kategori.
+              </p>
+              <div className="empty-actions">
+                <button type="button" className="btn btn-primary" onClick={resetFilters}>
+                  Bersihkan Filter
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {!loading && !error && list.length > 0 && (
-        <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="panel admin-table-card">
           <div className="table-wrapper">
             <table className="owner-table">
               <thead>
@@ -294,27 +305,27 @@ export default function OwnerIngredients() {
                   const isToggling = togglingId === ing.id;
                   return (
                     <tr key={ing.id} style={!isActive ? { opacity: 0.68 } : undefined}>
-                      <td>
+                      <th scope="row">
                         <span style={{ fontSize: '0.86rem', fontFamily: 'monospace', color: 'var(--color-text-muted)', fontWeight: 600 }}>
                           {ing.code || ing.id}
                         </span>
-                      </td>
-                      <td>
+                      </th>
+                      <td data-label="Nama Bahan">
                         <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
                           {ing.name}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Kategori">
                         <span className="badge badge--neutral" style={{ fontSize: '0.82rem', padding: '3px 10px', fontWeight: 500 }}>
                           {ing.category}
                         </span>
                       </td>
-                      <td style={{ textAlign: 'center' }}>
+                      <td data-label="Satuan" style={{ textAlign: 'center' }}>
                         <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>
                           {ing.unit}
                         </span>
                       </td>
-                      <td style={{ textAlign: 'right' }}>
+                      <td data-label="Harga Beli Terakhir" style={{ textAlign: 'right' }}>
                         {lastTx ? (
                           <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
                             {rupiah(lastTx.unitPrice)} <span className="muted" style={{ fontWeight: 400 }}>/ {ing.unit}</span>
@@ -323,12 +334,12 @@ export default function OwnerIngredients() {
                           <span className="muted" style={{ fontSize: '0.84rem' }}>Belum ada transaksi</span>
                         )}
                       </td>
-                      <td style={{ textAlign: 'center' }}>
+                      <td data-label="Terakhir Dibeli" style={{ textAlign: 'center' }}>
                         <span style={{ fontSize: '0.86rem', color: 'var(--color-text-muted)' }}>
                           {lastTx?.purchaseDate ? formatDateShort(lastTx.purchaseDate) : '—'}
                         </span>
                       </td>
-                      <td style={{ textAlign: 'center' }}>
+                      <td data-label="Status" className="mobile-card-status" style={{ textAlign: 'center' }}>
                         {isActive ? (
                           <span className="badge badge--success" style={{ fontSize: '0.8rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
                             <Icon name="check" size={12} /> Aktif
@@ -339,8 +350,8 @@ export default function OwnerIngredients() {
                           </span>
                         )}
                       </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
+                      <td data-label="Aksi" className="mobile-card-actions" style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
                           <button
                             type="button"
                             className="btn btn-outline btn-xs"
@@ -380,10 +391,13 @@ export default function OwnerIngredients() {
           {/* Pagination */}
           {totalPages > 1 && (
             <footer
+              className="pagination-bar"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 10,
                 padding: '12px 18px',
                 borderTop: '1px solid var(--color-border)',
                 fontSize: '0.86rem',

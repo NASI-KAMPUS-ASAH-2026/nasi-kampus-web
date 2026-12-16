@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
 import ProductImage from '../../components/ProductImage';
 import FeaturedCarousel from '../../components/FeaturedCarousel';
@@ -89,8 +89,18 @@ function FeaturedCard({ product: p }) {
 }
 
 export default function Home() {
+  const { hash } = useLocation();
   const { data, loading, error, reload } = useAsync(getProducts, []);
   const [activeCat, setActiveCat] = useState('all');
+
+  useEffect(() => {
+    if (hash === '#cara-pesan') {
+      const target = document.getElementById('cara-pesan');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, [hash]);
 
   const all = data || [];
   const catCounts = useMemo(() => ({

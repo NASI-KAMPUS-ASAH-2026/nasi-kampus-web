@@ -1,8 +1,9 @@
 /**
  * Middleware autentikasi JWT
- * Memverifikasi token dan melampirkan data user ke request
+ * Memverifikasi token, memeriksa status aktif akun di database, dan melampirkan data user ke request
  */
 import jwt from 'jsonwebtoken';
+import prisma from '../config/database.js';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
@@ -27,9 +28,10 @@ export function generateToken(user) {
 
 /**
  * Middleware untuk memverifikasi JWT token dari header Authorization
+ * Sekaligus memastikan akun masih ada dan berstatus aktif di database
  * Format header: `Authorization: Bearer <token>`
  */
-export function authenticate(req, res, next) {
+export async function authenticate(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
 
@@ -43,12 +45,37 @@ export function authenticate(req, res, next) {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, JWT_SECRET);
 
-    // Lampirkan data user ke request
+    const rows = await prisma.$queryRaw`
+      SELECT id, name, email, role, is_active AS isActive
+      FROM users
+      WHERE id = ${decoded.id}
+      LIMIT 1
+    `;
+    const user = rows[0];
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        code: 'ACCOUNT_NOT_FOUND',
+        message: 'Akun tidak ditemukan. Silakan login kembali.',
+      });
+    }
+
+    if (!Boolean(user.isActive)) {
+      return res.status(401).json({
+        success: false,
+        code: 'ACCOUNT_DISABLED',
+        message: 'Akun Anda telah dinonaktifkan oleh Owner. Hubungi Owner untuk informasi lebih lanjut.',
+      });
+    }
+
+    // Lampirkan data user terbaru dari database ke request
     req.user = {
-      id: decoded.id,
-      email: decoded.email,
-      role: decoded.role,
-      name: decoded.name,
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name,
+      isActive: Boolean(user.isActive),
     };
 
     next();

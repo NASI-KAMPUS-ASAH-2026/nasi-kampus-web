@@ -16,6 +16,7 @@ export default function KitchenDashboard() {
   const [q, setQ] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
   const [processingId, setProcessingId] = useState(null);
 
   // Ambil data ringkasan KPI dapur
@@ -46,15 +47,29 @@ export default function KitchenDashboard() {
     return () => window.removeEventListener('nk_orders_updated', handleOrdersUpdated);
   }, [reloadSummary, reloadOrders]);
 
-  // Keyboard shortcut ESC untuk menutup modal rincian
+  // Keyboard shortcut ESC untuk menutup modal konfirmasi atau rincian
   useEffect(() => {
-    if (!selectedOrder) return undefined;
+    if (!selectedOrder && !confirmAction) return undefined;
     const onKey = (e) => {
-      if (e.key === 'Escape') setSelectedOrder(null);
+      if (e.key === 'Escape') {
+        if (confirmAction) {
+          if (!processingId) setConfirmAction(null);
+        } else if (selectedOrder) {
+          setSelectedOrder(null);
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedOrder]);
+  }, [selectedOrder, confirmAction, processingId]);
+
+  const requestStatusChange = (order, nextStatus) => {
+    setConfirmAction({
+      orderId: order.id,
+      customerName: order.customerAlias || order.customer?.name || 'Pelanggan Nasi Kampus',
+      nextStatus,
+    });
+  };
 
   // Handler pembaruan status khusus dapur
   const handleUpdateStatus = async (orderId, nextStatus) => {
@@ -67,6 +82,7 @@ export default function KitchenDashboard() {
       if (selectedOrder && selectedOrder.id === orderId) {
         setSelectedOrder(updated);
       }
+      setConfirmAction(null);
     } catch (err) {
       show(err?.message || 'Gagal memperbarui status.', { tone: 'error' });
     } finally {
@@ -291,7 +307,7 @@ export default function KitchenDashboard() {
                       type="button"
                       className="btn btn-primary btn-block btn-kitchen-main"
                       disabled={isProcessing}
-                      onClick={() => handleUpdateStatus(o.id, 'Sedang Dipersiapkan')}
+                      onClick={() => requestStatusChange(o, 'Sedang Dipersiapkan')}
                       title="Mulai memasak pesanan ini"
                     >
                       <Icon name="flame" size={16} />
@@ -305,7 +321,7 @@ export default function KitchenDashboard() {
                       className="btn btn-primary btn-block btn-kitchen-main"
                       style={{ background: 'var(--color-orange)', borderColor: 'var(--color-orange)' }}
                       disabled={isProcessing}
-                      onClick={() => handleUpdateStatus(o.id, 'Menunggu Jemputan')}
+                      onClick={() => requestStatusChange(o, 'Menunggu Jemputan')}
                       title="Tandai pesanan selesai dimasak dan siap diambil"
                     >
                       <Icon name="check" size={16} />
@@ -548,7 +564,7 @@ export default function KitchenDashboard() {
                     type="button"
                     className="btn btn-primary btn-sm btn-kitchen-main"
                     disabled={processingId === selectedOrder.id}
-                    onClick={() => handleUpdateStatus(selectedOrder.id, 'Sedang Dipersiapkan')}
+                    onClick={() => requestStatusChange(selectedOrder, 'Sedang Dipersiapkan')}
                   >
                     <Icon name="flame" size={15} />
                     Mulai Masak
@@ -561,13 +577,85 @@ export default function KitchenDashboard() {
                     className="btn btn-primary btn-sm btn-kitchen-main"
                     style={{ background: 'var(--color-orange)', borderColor: 'var(--color-orange)' }}
                     disabled={processingId === selectedOrder.id}
-                    onClick={() => handleUpdateStatus(selectedOrder.id, 'Menunggu Jemputan')}
+                    onClick={() => requestStatusChange(selectedOrder, 'Menunggu Jemputan')}
                   >
                     <Icon name="check" size={15} />
                     Siap Dijemput
                   </button>
                 )}
               </div>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
+          MODAL KONFIRMASI PERUBAHAN STATUS PESANAN DAPUR
+          ==================================================================== */}
+      {confirmAction && (
+        <div
+          className="kitchen-modal-backdrop"
+          style={{ zIndex: 1100 }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="kitchen-confirm-title"
+          onClick={() => !processingId && setConfirmAction(null)}
+        >
+          <div className="kitchen-modal" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+            <header className="kitchen-modal-head">
+              <h2 id="kitchen-confirm-title" style={{ margin: 0, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Icon name={confirmAction.nextStatus === 'Sedang Dipersiapkan' ? 'flame' : 'check'} size={18} />
+                {confirmAction.nextStatus === 'Sedang Dipersiapkan'
+                  ? 'Konfirmasi Mulai Memasak'
+                  : 'Konfirmasi Siap Dijemput'}
+              </h2>
+              <button
+                type="button"
+                className="owner-close-btn"
+                disabled={Boolean(processingId)}
+                onClick={() => setConfirmAction(null)}
+                aria-label="Tutup konfirmasi"
+              >
+                <Icon name="close" size={18} />
+              </button>
+            </header>
+
+            <div className="kitchen-modal-body">
+              <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.55 }}>
+                {confirmAction.nextStatus === 'Sedang Dipersiapkan' ? (
+                  <>
+                    Apakah Anda yakin ingin mulai memasak pesanan <strong>{confirmAction.orderId}</strong> ({confirmAction.customerName})? Status pesanan akan diubah menjadi <strong>&ldquo;Sedang Dipersiapkan&rdquo;</strong>.
+                  </>
+                ) : (
+                  <>
+                    Apakah Anda yakin pesanan <strong>{confirmAction.orderId}</strong> ({confirmAction.customerName}) sudah selesai dimasak dan siap dijemput? Status pesanan akan diubah menjadi <strong>&ldquo;Menunggu Jemputan&rdquo;</strong>.
+                  </>
+                )}
+              </p>
+            </div>
+
+            <footer className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={Boolean(processingId)}
+                onClick={() => setConfirmAction(null)}
+              >
+                Tidak
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={
+                  confirmAction.nextStatus === 'Menunggu Jemputan'
+                    ? { background: 'var(--color-orange)', borderColor: 'var(--color-orange)' }
+                    : undefined
+                }
+                disabled={Boolean(processingId)}
+                onClick={() => handleUpdateStatus(confirmAction.orderId, confirmAction.nextStatus)}
+              >
+                {processingId ? 'Memperbarui…' : 'Ya'}
+              </button>
             </footer>
           </div>
         </div>

@@ -159,8 +159,8 @@ export default function OwnerOrders() {
                           <td data-label="Tgl Dibutuhkan">{formatDateShort(o.orderDate)}</td>
                           <td data-label="Item & Porsi">{o.lines.length} menu · {portions} porsi</td>
                           <td data-label="Total"><strong>{rupiah(o.total)}</strong></td>
-                          <td data-label="Status"><StatusBadge status={o.status} size="sm" /></td>
-                          <td data-label="Aksi">
+                          <td data-label="Status" className="mobile-card-status"><StatusBadge status={o.status} size="sm" /></td>
+                          <td data-label="Aksi" className="mobile-card-actions">
                             <Link to={`/owner/orders/${o.id}`} className="btn btn-outline btn-xs">
                               Rincian <Icon name="chevronRight" size={14} />
                             </Link>

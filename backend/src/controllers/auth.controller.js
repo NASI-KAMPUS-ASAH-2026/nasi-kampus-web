@@ -13,10 +13,17 @@ import { generateToken } from '../middleware/auth.js';
  */
 export async function login(req, res) {
   try {
-    const { email, password } = req.body;
+    const { email, password, role } = req.body;
+    const normalizedEmail = String(email || '').trim().toLowerCase();
 
-    // Cari user berdasarkan email
-    const user = await prisma.user.findUnique({ where: { email } });
+    // Cari user berdasarkan email (termasuk status aktif)
+    const rows = await prisma.$queryRaw`
+      SELECT id, name, email, password, role, is_active AS isActive, created_at AS createdAt, updated_at AS updatedAt
+      FROM users
+      WHERE email = ${normalizedEmail}
+      LIMIT 1
+    `;
+    const user = rows[0];
 
     if (!user) {
       return res.status(401).json({
@@ -35,18 +42,44 @@ export async function login(req, res) {
       });
     }
 
+    // Periksa status aktif akun
+    if (!Boolean(user.isActive)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akun Anda telah dinonaktifkan oleh Owner. Tidak dapat masuk ke sistem.',
+      });
+    }
+
+    // Validasi kesesuaian role yang dipilih dengan role akun
+    if (!role || !['admin', 'owner', 'kitchen'].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Role wajib dipilih (Admin, Owner, atau Tim Dapur).',
+      });
+    }
+
+    if (user.role !== role) {
+      return res.status(403).json({
+        success: false,
+        message: 'Role yang dipilih tidak sesuai dengan email akun ini.',
+      });
+    }
+
     // Buat JWT token
     const token = generateToken(user);
 
     // Kirim response tanpa password
-    const { password: _, ...userWithoutPassword } = user;
+    const { password: _, isActive: rawActive, ...rest } = user;
 
     return res.json({
       success: true,
       message: 'Login berhasil.',
       data: {
         token,
-        user: userWithoutPassword,
+        user: {
+          ...rest,
+          isActive: Boolean(rawActive),
+        },
       },
     });
   } catch (error) {
@@ -65,17 +98,13 @@ export async function login(req, res) {
  */
 export async function getMe(req, res) {
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.id },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    const rows = await prisma.$queryRaw`
+      SELECT id, name, email, role, is_active AS isActive, created_at AS createdAt, updated_at AS updatedAt
+      FROM users
+      WHERE id = ${req.user.id}
+      LIMIT 1
+    `;
+    const user = rows[0];
 
     if (!user) {
       return res.status(404).json({
@@ -84,9 +113,20 @@ export async function getMe(req, res) {
       });
     }
 
+    if (!Boolean(user.isActive)) {
+      return res.status(401).json({
+        success: false,
+        code: 'ACCOUNT_DISABLED',
+        message: 'Akun Anda telah dinonaktifkan oleh Owner.',
+      });
+    }
+
     return res.json({
       success: true,
-      data: user,
+      data: {
+        ...user,
+        isActive: Boolean(user.isActive),
+      },
     });
   } catch (error) {
     console.error('[AuthController.getMe]', error);

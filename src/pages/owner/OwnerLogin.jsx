@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import BrandMark from '../../components/BrandMark';
 import Icon from '../../components/Icon';
@@ -7,25 +7,43 @@ import { ownerAuth } from '../../services/ownerAuth';
 import { kitchenAuth } from '../../services/kitchenAuth';
 import { adminAuth } from '../../services/adminAuth';
 
+const VALID_ROLES = ['admin', 'owner', 'kitchen'];
+
 export default function OwnerLogin({ defaultRole = 'admin' }) {
-  const [role, setRole] = useState(defaultRole);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState(VALID_ROLES.includes(defaultRole) ? defaultRole : 'admin');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
 
-  const ROLE_EMAILS = {
-    admin: 'admin@nasikampus.com',
-    owner: 'owner@nasikampus.com',
-    kitchen: 'dapur@nasikampus.com',
-  };
+  useEffect(() => {
+    setRole(VALID_ROLES.includes(defaultRole) ? defaultRole : 'admin');
+  }, [defaultRole]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    const trimmedEmail = email.trim().toLowerCase();
+
+    if (!trimmedEmail) {
+      setError('Silakan masukkan email.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Format email tidak valid.');
+      return;
+    }
+
     if (!password.trim()) {
       setError('Silakan masukkan password.');
+      return;
+    }
+
+    if (!VALID_ROLES.includes(role)) {
+      setError('Silakan pilih role.');
       return;
     }
 
@@ -33,19 +51,27 @@ export default function OwnerLogin({ defaultRole = 'admin' }) {
     setError('');
 
     try {
-      const email = ROLE_EMAILS[role] || `${role}@nasikampus.com`;
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: trimmedEmail, password, role }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Login gagal. Periksa kembali password Anda.');
+        const msg = data?.message || data?.errors?.[0]?.message || 'Login gagal. Periksa kembali email, password, dan role Anda.';
+        throw new Error(msg);
       }
 
       const { token, user } = data.data;
+      if (!user || user.role !== role) {
+        throw new Error('Role akun tidak sesuai dengan role yang dipilih.');
+      }
+
+      // Bersihkan flag sesi role lain agar tidak terjadi konflik antar-portal
+      sessionStorage.removeItem('nk_owner_session');
+      sessionStorage.removeItem('nk_kitchen_session');
+      sessionStorage.removeItem('nk_admin_session');
 
       if (role === 'kitchen') {
         kitchenAuth.login(token, user);
@@ -117,27 +143,28 @@ export default function OwnerLogin({ defaultRole = 'admin' }) {
           </div>
 
           <form onSubmit={handleLogin} className="unified-form" noValidate>
-            {/* Pilihan Role (Dropdown) */}
+            {/* 1. Kolom Email */}
             <div className="unified-field">
-              <label htmlFor="role-select" className="unified-label">
-                Masuk sebagai
+              <label htmlFor="email-input" className="unified-label">
+                Email
               </label>
-              <div className="unified-select-wrap">
-                <select
-                  id="role-select"
-                  className="unified-select"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                >
-                  <option value="admin">Admin</option>
-                  <option value="owner">Pemilik</option>
-                  <option value="kitchen">Tim Dapur</option>
-                </select>
-                <Icon name="chevronDown" size={18} className="unified-select-arrow" />
-              </div>
+              <input
+                id="email-input"
+                type="email"
+                className={`unified-input${error ? ' has-error' : ''}`}
+                style={{ paddingRight: 14 }}
+                placeholder="Masukkan email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError('');
+                }}
+                autoComplete="email"
+                required
+              />
             </div>
 
-            {/* Kolom Password */}
+            {/* 2. Kolom Password */}
             <div className="unified-field">
               <label htmlFor="password-input" className="unified-label">
                 Password
@@ -166,8 +193,32 @@ export default function OwnerLogin({ defaultRole = 'admin' }) {
                   <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} />
                 </button>
               </div>
-              {error && <span className="unified-error-msg">{error}</span>}
             </div>
+
+            {/* 3. Pilihan Role (Dropdown) */}
+            <div className="unified-field">
+              <label htmlFor="role-select" className="unified-label">
+                Role
+              </label>
+              <div className="unified-select-wrap">
+                <select
+                  id="role-select"
+                  className="unified-select"
+                  value={role}
+                  onChange={(e) => {
+                    setRole(e.target.value);
+                    if (error) setError('');
+                  }}
+                >
+                  <option value="admin">Admin</option>
+                  <option value="owner">Owner</option>
+                  <option value="kitchen">Tim Dapur</option>
+                </select>
+                <Icon name="chevronDown" size={18} className="unified-select-arrow" />
+              </div>
+            </div>
+
+            {error && <span className="unified-error-msg">{error}</span>}
 
             {/* Tombol Login */}
             <button

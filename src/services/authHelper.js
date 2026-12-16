@@ -43,4 +43,38 @@ export const authHelper = {
     const token = authHelper.getToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
   },
+
+  /**
+   * Memeriksa ke backend apakah token masih valid dan akun masih berstatus aktif.
+   */
+  verifySession: async () => {
+    const token = authHelper.getToken();
+    if (!token) {
+      authHelper.clearSession();
+      return { valid: false, message: 'Sesi login tidak ditemukan.' };
+    }
+    try {
+      const res = await fetch('/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401 || res.status === 403) {
+        const data = await res.json().catch(() => ({}));
+        authHelper.clearSession();
+        return {
+          valid: false,
+          message: data.message || 'Akun dinonaktifkan atau sesi tidak valid.',
+        };
+      }
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data.success && data.data) {
+          localStorage.setItem(USER_KEY, JSON.stringify(data.data));
+          return { valid: true, user: data.data };
+        }
+      }
+      return { valid: true, user: authHelper.getUser() };
+    } catch {
+      return { valid: true, user: authHelper.getUser() };
+    }
+  },
 };
