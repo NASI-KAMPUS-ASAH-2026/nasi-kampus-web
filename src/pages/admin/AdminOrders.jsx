@@ -404,7 +404,7 @@ export default function AdminOrders() {
               className="form-control"
               value={orderDateFilter}
               onChange={e => setOrderDateFilter(e.target.value)}
-              style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border)' }}
+              style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)' }}
             />
           </div>
 
@@ -416,7 +416,7 @@ export default function AdminOrders() {
               className="form-control"
               value={pickupDateFilter}
               onChange={e => setPickupDateFilter(e.target.value)}
-              style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border)' }}
+              style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)' }}
             />
           </div>
         </div>
@@ -431,7 +431,7 @@ export default function AdminOrders() {
       </div>
 
       {/* Orders Table */}
-      <div className="owner-card" style={{ padding: 0, overflow: 'hidden' }}>
+      <div className="owner-card admin-table-card">
         <div className="admin-table-container">
           <table className="admin-table">
             <thead>
@@ -456,22 +456,22 @@ export default function AdminOrders() {
               ) : (
                 filteredOrders.map(o => (
                   <tr key={o.id}>
-                    <td>
+                    <th scope="row">
                       <span className="admin-code">{o.id}</span>
-                    </td>
-                    <td>
+                    </th>
+                    <td data-label="Nama Pelanggan">
                       <div className="admin-customer-name">{o.customerName}</div>
                       <div className="admin-customer-sub">{o.customerPhone}</div>
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{formatDateShort(o.orderDate)}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
+                    <td data-label="Tanggal Pesanan" style={{ whiteSpace: 'nowrap' }}>{formatDateShort(o.orderDate)}</td>
+                    <td data-label="Jadwal Pengambilan" style={{ whiteSpace: 'nowrap' }}>
                       <div className="admin-customer-name">{formatDateShort(o.pickupDate)}</div>
                       <div className="admin-cell-sub">{o.pickupTime} WITA</div>
                     </td>
-                    <td className="text-right" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{rupiah(o.total)}</td>
-                    <td className="text-center"><AdminStatusBadge status={o.status} /></td>
-                    <td className="text-center"><PaymentBadge status={o.paymentStatus} /></td>
-                    <td className="text-center" style={{ whiteSpace: 'nowrap' }}>
+                    <td data-label="Total Pesanan" className="text-right" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{rupiah(o.total)}</td>
+                    <td data-label="Status Pesanan" className="text-center mobile-card-status"><AdminStatusBadge status={o.status} /></td>
+                    <td data-label="Status Pembayaran" className="text-center mobile-card-status"><PaymentBadge status={o.paymentStatus} /></td>
+                    <td data-label="Aksi" className="text-center mobile-card-actions" style={{ whiteSpace: 'nowrap' }}>
                       <div className="admin-actions-cell">
                         <button
                           type="button"
@@ -528,7 +528,7 @@ export default function AdminOrders() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
                 <div>
                   <h4 style={{ margin: '0 0 4px', fontSize: 16 }}>{activeOrder.customerName}</h4>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--muted)', fontSize: 13 }}>
+                  <div className="muted" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
                     <Icon name="phone" size={14} />
                     <span>{activeOrder.customerPhone}</span>
                   </div>
@@ -540,14 +540,14 @@ export default function AdminOrders() {
               </div>
 
               {/* Schedule Info Card */}
-              <div style={{ background: 'var(--bg-subtle, #f8f6f0)', padding: '12px 16px', borderRadius: 8, marginBottom: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="modal-two-col" style={{ background: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)', padding: '12px 16px', borderRadius: 8, marginBottom: 16 }}>
                 <div>
-                  <span className="muted" style={{ fontSize: 12 }}>Tanggal Pesan:</span>
-                  <div style={{ fontWeight: 600 }}>{formatDate(activeOrder.orderDate)}</div>
+                  <span className="muted" style={{ fontSize: 12, display: 'block', marginBottom: 2 }}>Tanggal Pesan</span>
+                  <div style={{ fontWeight: 600, color: 'var(--color-text-main)' }}>{formatDate(activeOrder.orderDate)}</div>
                 </div>
                 <div>
-                  <span className="muted" style={{ fontSize: 12 }}>Jadwal Pengambilan:</span>
-                  <div style={{ fontWeight: 600, color: 'var(--brand)' }}>
+                  <span className="muted" style={{ fontSize: 12, display: 'block', marginBottom: 2 }}>Jadwal Pengambilan</span>
+                  <div style={{ fontWeight: 600, color: 'var(--color-primary-text)' }}>
                     {formatDate(activeOrder.pickupDate)} · {activeOrder.pickupTime} WITA
                   </div>
                 </div>
@@ -555,7 +555,7 @@ export default function AdminOrders() {
 
               {/* Items List */}
               <h4 style={{ fontSize: 14, marginBottom: 8 }}>Rincian Menu</h4>
-              <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, overflow: 'hidden', marginBottom: 16 }}>
+              <div className="modal-table-scroll" style={{ border: '1px solid var(--color-border)', borderRadius: 8, overflowX: 'auto', marginBottom: 16 }}>
                 <table className="admin-table" style={{ fontSize: 13 }}>
                   <thead>
                     <tr>
@@ -578,19 +578,19 @@ export default function AdminOrders() {
                   <tfoot>
                     <tr>
                       <td colSpan={3} className="text-right" style={{ fontWeight: 700, padding: '10px 14px' }}>Total Pesanan:</td>
-                      <td className="text-right" style={{ fontWeight: 700, color: 'var(--brand)', fontSize: 14, padding: '10px 14px' }}>
+                      <td className="text-right" style={{ fontWeight: 700, color: 'var(--color-primary-text)', fontSize: 14, padding: '10px 14px' }}>
                         {rupiah(activeOrder.total)}
                       </td>
                     </tr>
                     <tr>
                       <td colSpan={3} className="text-right" style={{ padding: '6px 14px' }}>Sudah Terbayar:</td>
-                      <td className="text-right" style={{ color: 'var(--success, #16a34a)', fontWeight: 600, padding: '6px 14px' }}>
+                      <td className="text-right" style={{ color: 'var(--color-success-text)', fontWeight: 600, padding: '6px 14px' }}>
                         {rupiah(activeOrder.totalPaid)}
                       </td>
                     </tr>
                     <tr>
                       <td colSpan={3} className="text-right" style={{ padding: '6px 14px' }}>Sisa Pembayaran:</td>
-                      <td className="text-right" style={{ fontWeight: 600, color: activeOrder.total - activeOrder.totalPaid > 0 ? 'var(--error, #dc2626)' : 'inherit', padding: '6px 14px' }}>
+                      <td className="text-right" style={{ fontWeight: 600, color: activeOrder.total - activeOrder.totalPaid > 0 ? 'var(--color-error-text)' : 'inherit', padding: '6px 14px' }}>
                         {rupiah(Math.max(0, activeOrder.total - activeOrder.totalPaid))}
                       </td>
                     </tr>
@@ -600,16 +600,16 @@ export default function AdminOrders() {
 
               {/* Catatan Khusus */}
               {activeOrder.notes && (
-                <div style={{ background: '#fffbeb', border: '1px solid #fef3c7', padding: '10px 14px', borderRadius: 8, marginBottom: 16 }}>
-                  <strong style={{ fontSize: 13, color: '#b45309' }}>Catatan Khusus:</strong>
-                  <p style={{ margin: '4px 0 0', fontSize: 13, color: '#92400e' }}>{activeOrder.notes}</p>
+                <div className="alert alert--warning" style={{ display: 'block', padding: '10px 14px', borderRadius: 8, marginBottom: 16 }}>
+                  <strong style={{ fontSize: 13, display: 'block' }}>Catatan Khusus:</strong>
+                  <p style={{ margin: '4px 0 0', fontSize: 13 }}>{activeOrder.notes}</p>
                 </div>
               )}
 
               {/* Riwayat Pembayaran */}
               <h4 style={{ fontSize: 14, marginBottom: 8 }}>Riwayat Pembayaran</h4>
               {activeOrder.payments && activeOrder.payments.length > 0 ? (
-                <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, overflow: 'hidden', marginBottom: 16 }}>
+                <div className="modal-table-scroll" style={{ border: '1px solid var(--color-border)', borderRadius: 8, overflowX: 'auto', marginBottom: 16 }}>
                   <table className="admin-table" style={{ fontSize: 13 }}>
                     <thead>
                       <tr>
@@ -623,7 +623,7 @@ export default function AdminOrders() {
                       {activeOrder.payments.map((p, idx) => (
                         <tr key={idx}>
                           <td style={{ whiteSpace: 'nowrap' }}>{formatDateShort(p.date)}</td>
-                          <td className="text-right" style={{ fontWeight: 600, color: 'var(--success, #16a34a)', whiteSpace: 'nowrap' }}>{rupiah(p.amount)}</td>
+                          <td className="text-right" style={{ fontWeight: 600, color: 'var(--color-success-text)', whiteSpace: 'nowrap' }}>{rupiah(p.amount)}</td>
                           <td style={{ whiteSpace: 'nowrap' }}>{p.method}</td>
                           <td style={{ whiteSpace: 'nowrap' }}>{p.recordedBy}</td>
                         </tr>
@@ -641,7 +641,7 @@ export default function AdminOrders() {
                   <h4 style={{ fontSize: 14, marginBottom: 8 }}>Riwayat Log / Perubahan</h4>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {activeOrder.editHistory.map((h, idx) => (
-                      <li key={idx} style={{ background: 'var(--bg-subtle, #f5f5f5)', padding: '6px 10px', borderRadius: 6 }}>
+                      <li key={idx} style={{ background: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)', padding: '6px 10px', borderRadius: 6 }}>
                         <span className="muted" style={{ marginRight: 6 }}>
                           [{new Date(h.changedAt).toLocaleString('id-ID')}]
                         </span>
@@ -653,10 +653,10 @@ export default function AdminOrders() {
               )}
             </div>
 
-            <div className="kitchen-modal-foot">
+            <div className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 {(activeOrder.status === 'Menunggu Konfirmasi' || activeOrder.status === 'Menunggu Konfirmasi & DP') && (
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
@@ -667,7 +667,7 @@ export default function AdminOrders() {
                     <button
                       type="button"
                       className="btn btn-outline btn-sm"
-                      style={{ color: 'var(--error, #dc2626)', borderColor: 'currentColor' }}
+                      style={{ color: 'var(--color-error-text)', borderColor: 'currentColor' }}
                       onClick={() => setShowRejectDialog(true)}
                     >
                       <Icon name="close" size={16} /> Tolak Pesanan
@@ -774,7 +774,7 @@ export default function AdminOrders() {
         <div className="kitchen-modal-backdrop" onClick={() => setShowRejectDialog(false)}>
           <div className="kitchen-modal" style={{ maxWidth: 460 }} onClick={e => e.stopPropagation()}>
             <div className="kitchen-modal-head">
-              <h3 style={{ margin: 0, fontSize: 16, color: 'var(--error, #dc2626)' }}>Tolak Pesanan</h3>
+              <h3 style={{ margin: 0, fontSize: 16, color: 'var(--color-error-text)' }}>Tolak Pesanan</h3>
               <button type="button" className="owner-close-btn" onClick={() => setShowRejectDialog(false)}>
                 <Icon name="close" size={18} />
               </button>
@@ -785,7 +785,7 @@ export default function AdminOrders() {
               </p>
               <div>
                 <label className="form-label" style={{ fontSize: 13, display: 'block', marginBottom: 4 }}>
-                  Alasan Penolakan <span style={{ color: 'red' }}>*</span>
+                  Alasan Penolakan <span style={{ color: 'var(--color-error-text)' }}>*</span>
                 </label>
                 <textarea
                   className="form-control"
@@ -793,7 +793,7 @@ export default function AdminOrders() {
                   placeholder="Contoh: Stok menu tidak mencukupi / slot dapur penuh pada tanggal tersebut."
                   value={rejectReason}
                   onChange={e => setRejectReason(e.target.value)}
-                  style={{ width: '100%', borderRadius: 8, padding: 8, border: '1px solid var(--border)' }}
+                  style={{ width: '100%', borderRadius: 8, padding: 8, border: '1px solid var(--color-border)' }}
                   required
                 />
               </div>
@@ -805,7 +805,7 @@ export default function AdminOrders() {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                style={{ background: 'var(--error, #dc2626)' }}
+                style={{ background: 'var(--color-error, #dc2626)' }}
                 disabled={!rejectReason.trim()}
                 onClick={handleRejectOrder}
               >
@@ -833,7 +833,7 @@ export default function AdminOrders() {
 
               <div className="kitchen-modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                 {/* Jadwal Pengambilan */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+                <div className="modal-two-col" style={{ marginBottom: 16 }}>
                   <div>
                     <label className="form-label" style={{ fontSize: 13, display: 'block', marginBottom: 4 }}>
                       Tanggal Pengambilan
@@ -844,7 +844,7 @@ export default function AdminOrders() {
                       value={editPickupDate}
                       onChange={e => setEditPickupDate(e.target.value)}
                       required
-                      style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border)' }}
+                      style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)' }}
                     />
                   </div>
                   <div>
@@ -857,21 +857,21 @@ export default function AdminOrders() {
                       value={editPickupTime}
                       onChange={e => setEditPickupTime(e.target.value)}
                       required
-                      style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border)' }}
+                      style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)' }}
                     />
                   </div>
                 </div>
 
                 {/* Items List */}
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
                     <label className="form-label" style={{ fontSize: 13, margin: 0, fontWeight: 600 }}>Daftar Item Menu</label>
-                    <div style={{ minWidth: 200 }}>
+                    <div style={{ minWidth: 0, flex: '1 1 200px', maxWidth: 280 }}>
                       <select
                         className="form-control"
                         onChange={handleAddItem}
                         defaultValue=""
-                        style={{ fontSize: 12, padding: '4px 8px', borderRadius: 6 }}
+                        style={{ fontSize: 12, padding: '6px 10px', borderRadius: 6, width: '100%' }}
                       >
                         <option value="" disabled>+ Tambah Menu...</option>
                         {products.map(p => (
@@ -912,7 +912,7 @@ export default function AdminOrders() {
                               <button
                                 type="button"
                                 className="btn btn-ghost btn-xs"
-                                style={{ color: 'var(--error, #dc2626)' }}
+                                style={{ color: 'var(--color-error-text)' }}
                                 onClick={() => handleRemoveItem(idx)}
                               >
                                 <Icon name="trash" size={14} />
@@ -924,7 +924,7 @@ export default function AdminOrders() {
                       <tfoot>
                         <tr>
                           <td colSpan={3} style={{ textAlign: 'right', fontWeight: 700 }}>Total Baru:</td>
-                          <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand)', fontSize: 15 }}>
+                          <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--color-primary-text)', fontSize: 15 }}>
                             {rupiah(calculatedEditTotal)}
                           </td>
                           <td></td>
@@ -945,7 +945,7 @@ export default function AdminOrders() {
                     value={editNotes}
                     onChange={e => setEditNotes(e.target.value)}
                     placeholder="Catatan khusus dari pemesan..."
-                    style={{ width: '100%', borderRadius: 8, padding: 8, border: '1px solid var(--border)' }}
+                    style={{ width: '100%', borderRadius: 8, padding: 8, border: '1px solid var(--color-border)' }}
                   />
                 </div>
 
@@ -960,7 +960,7 @@ export default function AdminOrders() {
                     value={editChangeNote}
                     onChange={e => setEditChangeNote(e.target.value)}
                     placeholder="Contoh: Pemesan meminta penambahan 10 porsi lewat WA"
-                    style={{ width: '100%', borderRadius: 8, padding: '7px 10px', border: '1px solid var(--border)' }}
+                    style={{ width: '100%', borderRadius: 8, padding: '7px 10px', border: '1px solid var(--color-border)' }}
                   />
                 </div>
               </div>

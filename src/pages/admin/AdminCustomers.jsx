@@ -63,17 +63,17 @@ export default function AdminCustomers() {
       </div>
 
       {/* Customer Table */}
-      <div className="owner-card" style={{ padding: 0, overflow: 'hidden' }}>
+      <div className="owner-card admin-table-card">
         <div className="admin-table-container">
           <table className="admin-table">
             <thead>
               <tr>
                 <th style={{ minWidth: '180px' }}>Nama Pelanggan</th>
-                <th style={{ width: '160px' }}>Nomor Kontak</th>
+                <th style={{ minWidth: '185px' }}>Nomor Kontak</th>
                 <th className="text-center" style={{ width: '140px' }}>Jumlah Pesanan</th>
-                <th className="text-right" style={{ width: '160px' }}>Total Belanja (Lunas)</th>
-                <th style={{ width: '150px' }}>Pesanan Terakhir</th>
-                <th className="text-center" style={{ width: '130px' }}>Aksi</th>
+                <th className="text-right" style={{ width: '165px' }}>Total Belanja (Lunas)</th>
+                <th style={{ width: '145px' }}>Pesanan Terakhir</th>
+                <th className="text-center" style={{ width: '145px' }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -86,28 +86,31 @@ export default function AdminCustomers() {
               ) : (
                 filteredCustomers.map(c => (
                   <tr key={c.phone}>
-                    <td>
+                    <th scope="row">
                       <div className="admin-customer-name">{c.name}</div>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Icon name="phone" size={14} className="muted" />
+                    </th>
+                    <td data-label="Nomor Kontak" style={{ whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                        <span className="muted" style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                          <Icon name="phone" size={14} />
+                        </span>
                         <span style={{ fontSize: '0.84rem' }}>{c.phone}</span>
                       </div>
                     </td>
-                    <td className="text-center">
+                    <td data-label="Jumlah Pesanan" className="text-center" style={{ whiteSpace: 'nowrap' }}>
                       <span className="badge badge--neutral">{c.orderCount} pesanan</span>
                     </td>
-                    <td className="text-right" style={{ whiteSpace: 'nowrap', fontWeight: 600, color: 'var(--brand)' }}>
+                    <td data-label="Total Belanja (Lunas)" className="text-right" style={{ whiteSpace: 'nowrap', fontWeight: 600, color: 'var(--color-primary-text)' }}>
                       {rupiah(c.totalSpent)}
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
+                    <td data-label="Pesanan Terakhir" style={{ whiteSpace: 'nowrap' }}>
                       {c.lastOrderDate ? formatDateShort(c.lastOrderDate) : '-'}
                     </td>
-                    <td className="text-center">
+                    <td data-label="Aksi" className="text-center mobile-card-actions" style={{ whiteSpace: 'nowrap' }}>
                       <button
                         type="button"
                         className="btn btn-outline btn-xs"
+                        style={{ whiteSpace: 'nowrap' }}
                         onClick={() => setSelectedCustomer(c)}
                       >
                         Lihat Riwayat
@@ -124,86 +127,105 @@ export default function AdminCustomers() {
       {/* ================= MODAL RIWAYAT PESANAN PELANGGAN ================= */}
       {selectedCustomer && (
         <div className="kitchen-modal-backdrop" onClick={() => setSelectedCustomer(null)}>
-          <div className="kitchen-modal" style={{ maxWidth: 720 }} onClick={e => e.stopPropagation()}>
+          <div className="kitchen-modal" style={{ maxWidth: 940 }} onClick={e => e.stopPropagation()}>
             <div className="kitchen-modal-head">
               <div>
-                <h3 style={{ margin: 0, fontSize: 18 }}>Riwayat Pesanan Pelanggan</h3>
-                <span className="muted" style={{ fontSize: 13 }}>{selectedCustomer.name}</span>
+                <h2 style={{ margin: 0, fontSize: '1.12rem' }}>Riwayat Pesanan Pelanggan</h2>
+                <span className="muted" style={{ fontSize: '0.84rem', display: 'block', marginTop: 2 }}>{selectedCustomer.name}</span>
               </div>
-              <button type="button" className="owner-close-btn" onClick={() => setSelectedCustomer(null)}>
+              <button type="button" className="owner-close-btn" onClick={() => setSelectedCustomer(null)} aria-label="Tutup riwayat pesanan">
                 <Icon name="close" size={20} />
               </button>
             </div>
 
-            <div className="kitchen-modal-body" style={{ maxHeight: '75vh', overflowY: 'auto' }}>
+            <div className="kitchen-modal-body" style={{ maxHeight: '75vh', overflowY: 'auto', gap: 18 }}>
               {/* Profile Card */}
-              <div style={{ background: 'var(--bg-subtle, #f8f6f0)', padding: '14px 18px', borderRadius: 8, marginBottom: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+              <div
+                style={{
+                  background: 'var(--color-surface-subtle)',
+                  border: '1px solid var(--color-border)',
+                  padding: '14px 18px',
+                  borderRadius: 10,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                  gap: 14,
+                }}
+              >
                 <div>
-                  <span className="muted" style={{ fontSize: 12 }}>Nama Lengkap</span>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>{selectedCustomer.name}</div>
+                  <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Nama Lengkap</span>
+                  <div style={{ fontWeight: 700, fontSize: '0.96rem', lineHeight: 1.35 }}>{selectedCustomer.name}</div>
                 </div>
                 <div>
-                  <span className="muted" style={{ fontSize: 12 }}>Nomor WhatsApp / Kontak</span>
-                  <div style={{ fontWeight: 600 }}>{selectedCustomer.phone}</div>
+                  <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Nomor WhatsApp / Kontak</span>
+                  <div style={{ fontWeight: 600, fontSize: '0.96rem', lineHeight: 1.35, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span className="muted" style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                      <Icon name="phone" size={14} />
+                    </span>
+                    <span>{selectedCustomer.phone}</span>
+                  </div>
                 </div>
                 <div>
-                  <span className="muted" style={{ fontSize: 12 }}>Total Transaksi Lunas</span>
-                  <div style={{ fontWeight: 700, color: 'var(--success, #16a34a)' }}>{rupiah(selectedCustomer.totalSpent)}</div>
+                  <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Total Transaksi Lunas</span>
+                  <div style={{ fontWeight: 700, fontSize: '0.96rem', lineHeight: 1.35, color: 'var(--color-success, #16a34a)' }}>{rupiah(selectedCustomer.totalSpent)}</div>
                 </div>
                 <div>
-                  <span className="muted" style={{ fontSize: 12 }}>Frekuensi Pemesanan</span>
-                  <div style={{ fontWeight: 600 }}>{selectedCustomer.orderCount} kali pesan</div>
+                  <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Frekuensi Pemesanan</span>
+                  <div style={{ fontWeight: 600, fontSize: '0.96rem', lineHeight: 1.35 }}>{selectedCustomer.orderCount} kali pesan</div>
                 </div>
               </div>
 
               {/* Order History Table */}
-              <h4 style={{ fontSize: 14, marginBottom: 8 }}>Daftar Seluruh Pesanan</h4>
-              <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, overflow: 'hidden' }}>
-                <table className="admin-table" style={{ fontSize: 13 }}>
-                  <thead>
-                    <tr>
-                      <th style={{ width: '140px' }}>Kode</th>
-                      <th style={{ width: '110px' }}>Tgl Pesan</th>
-                      <th style={{ width: '150px' }}>Jadwal Ambil</th>
-                      <th className="text-right" style={{ width: '120px' }}>Total</th>
-                      <th className="text-center" style={{ width: '140px' }}>Status Pesanan</th>
-                      <th className="text-center" style={{ width: '120px' }}>Status Bayar</th>
-                      <th className="text-center" style={{ width: '80px' }}></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {customerOrders.map(o => (
-                      <tr key={o.id}>
-                        <td><span className="admin-code">{o.id}</span></td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{formatDateShort(o.orderDate)}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <div className="admin-customer-name" style={{ fontSize: '0.82rem' }}>{formatDateShort(o.pickupDate)}</div>
-                          <div className="admin-cell-sub">{o.pickupTime} WITA</div>
-                        </td>
-                        <td className="text-right" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{rupiah(o.total)}</td>
-                        <td className="text-center"><AdminStatusBadge status={o.status} size="sm" /></td>
-                        <td className="text-center"><PaymentBadge status={o.paymentStatus} size="sm" /></td>
-                        <td className="text-center">
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-xs"
-                            onClick={() => {
-                              setSelectedCustomer(null);
-                              navigate('/admin/orders', { state: { openOrder: o.id } });
-                            }}
-                          >
-                            Detail
-                          </button>
-                        </td>
+              <div>
+                <h3 style={{ fontSize: '0.96rem', fontWeight: 700, margin: '0 0 10px 0' }}>Daftar Seluruh Pesanan</h3>
+                <div className="admin-table-container modal-table-scroll">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th style={{ whiteSpace: 'nowrap' }}>Kode</th>
+                        <th style={{ whiteSpace: 'nowrap' }}>Tgl Pesan</th>
+                        <th style={{ whiteSpace: 'nowrap' }}>Jadwal Ambil</th>
+                        <th className="text-right" style={{ whiteSpace: 'nowrap' }}>Total</th>
+                        <th className="text-center" style={{ whiteSpace: 'nowrap' }}>Status Pesanan</th>
+                        <th className="text-center" style={{ whiteSpace: 'nowrap' }}>Status Bayar</th>
+                        <th className="text-center" style={{ width: '84px', whiteSpace: 'nowrap' }}>Aksi</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {customerOrders.map(o => (
+                        <tr key={o.id}>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <span className="admin-code" style={{ fontSize: '0.82rem' }}>{o.id}</span>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{formatDateShort(o.orderDate)}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.84rem', lineHeight: 1.35 }}>{formatDateShort(o.pickupDate)}</div>
+                            <div className="admin-cell-sub" style={{ fontSize: '0.76rem' }}>{o.pickupTime} WITA</div>
+                          </td>
+                          <td className="text-right" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{rupiah(o.total)}</td>
+                          <td className="text-center" style={{ whiteSpace: 'nowrap' }}><AdminStatusBadge status={o.status} size="sm" /></td>
+                          <td className="text-center" style={{ whiteSpace: 'nowrap' }}><PaymentBadge status={o.paymentStatus} size="sm" /></td>
+                          <td className="text-center" style={{ whiteSpace: 'nowrap' }}>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-xs"
+                              onClick={() => {
+                                setSelectedCustomer(null);
+                                navigate('/admin/orders', { state: { openOrder: o.id } });
+                              }}
+                            >
+                              Detail
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
             <div className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedCustomer(null)}>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedCustomer(null)}>
                 Tutup
               </button>
             </div>

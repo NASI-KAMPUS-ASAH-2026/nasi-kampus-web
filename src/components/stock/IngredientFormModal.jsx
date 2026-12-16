@@ -127,7 +127,7 @@ export default function IngredientFormModal({ isOpen, onClose, ingredient, onSuc
               </small>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="modal-two-col">
               <div>
                 <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, marginBottom: 6 }}>
                   Kategori Bahan <span style={{ color: 'var(--brand-red)' }}>*</span>

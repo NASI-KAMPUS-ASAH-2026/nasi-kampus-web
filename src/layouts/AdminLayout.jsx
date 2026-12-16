@@ -5,6 +5,7 @@ import Icon from '../components/Icon';
 import { useTheme } from '../context/ThemeContext';
 import { useScrollToTopOnNavigate } from './CustomerLayout';
 import { adminAuth } from '../services/adminAuth';
+import { authHelper } from '../services/authHelper';
 import { getOwnerOrders } from '../services/api';
 
 const NAV = [
@@ -35,11 +36,29 @@ export default function AdminLayout() {
   };
 
   useEffect(() => {
+    let active = true;
     if (!adminAuth.isAuthenticated()) {
       navigate('/admin/login', { replace: true });
-    } else {
-      refreshOrders();
+      return undefined;
     }
+
+    const checkActive = () => {
+      authHelper.verifySession().then((res) => {
+        if (!active) return;
+        if (!res.valid || !['admin', 'owner'].includes(res.user?.role)) {
+          navigate('/login', { replace: true });
+        }
+      });
+    };
+
+    checkActive();
+    refreshOrders();
+    window.addEventListener('focus', checkActive);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', checkActive);
+    };
   }, [pathname, navigate]);
 
   useEffect(() => setDrawerOpen(false), [pathname]);

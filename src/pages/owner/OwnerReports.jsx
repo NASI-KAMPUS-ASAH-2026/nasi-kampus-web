@@ -375,19 +375,19 @@ export default function OwnerReports() {
                         const isOwner = p.createdBy?.role === 'owner';
                         return (
                           <tr key={p.id}>
-                            <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{p.id}</td>
-                            <td>{formatDateShort(p.purchaseDate)}</td>
-                            <td><strong>{p.supplier}</strong></td>
-                            <td style={{ textAlign: 'center' }}>
+                            <th scope="row" style={{ fontFamily: 'monospace', fontWeight: 600 }}>{p.id}</th>
+                            <td data-label="Tanggal Beli">{formatDateShort(p.purchaseDate)}</td>
+                            <td data-label="Toko / Pemasok"><strong>{p.supplier}</strong></td>
+                            <td data-label="Jumlah Jenis Bahan" style={{ textAlign: 'center' }}>
                               <span className="badge badge--neutral" style={{ fontSize: '0.74rem' }}>
                                 {(p.items || []).length} Item
                               </span>
                             </td>
-                            <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand-red)' }}>
+                            <td data-label="Total Pembelian" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand-red)' }}>
                               {rupiah(p.total)}
                             </td>
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <td data-label="Pencatat Transaksi">
+                              <div className="mobile-card-inline-val" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                                 <span className={`badge ${isOwner ? 'badge--info' : 'badge--warning'}`} style={{ fontSize: '0.72rem' }}>
                                   {isOwner ? 'Owner / Admin' : 'Tim Dapur'}
                                 </span>

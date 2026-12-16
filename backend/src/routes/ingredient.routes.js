@@ -4,10 +4,10 @@
 import { Router } from 'express';
 import {
   createIngredient,
-  deleteIngredient,
   getIngredient,
   getIngredients,
   getStockSummary,
+  toggleIngredientStatus,
   updateIngredient,
 } from '../controllers/ingredient.controller.js';
 import { authenticate } from '../middleware/auth.js';
@@ -26,6 +26,6 @@ router.get('/:id', getIngredient);
 // Khusus Owner
 router.post('/', authorize('owner'), validateIngredient, handleValidation, createIngredient);
 router.put('/:id', authorize('owner'), validateIngredient, handleValidation, updateIngredient);
-router.delete('/:id', authorize('owner'), deleteIngredient);
+router.patch('/:id/status', authorize('owner'), toggleIngredientStatus);
 
 export default router;

@@ -15,6 +15,7 @@ import orderRoutes from './routes/order.routes.js';
 import ingredientRoutes from './routes/ingredient.routes.js';
 import purchaseRoutes from './routes/purchase.routes.js';
 import reportRoutes from './routes/report.routes.js';
+import userRoutes from './routes/user.routes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,6 +44,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/ingredients', ingredientRoutes);
 app.use('/api/purchases', purchaseRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/users', userRoutes);
 
 // ─── Global Error Handler ────────────────────────────────
 // eslint-disable-next-line no-unused-vars

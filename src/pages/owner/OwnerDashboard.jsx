@@ -230,8 +230,8 @@ export default function OwnerDashboard() {
                         <td data-label="Tgl Dibutuhkan">{formatDateShort(o.orderDate)}</td>
                         <td data-label="Porsi">{portions} porsi</td>
                         <td data-label="Nilai Estimasi"><strong>{rupiah(o.total)}</strong></td>
-                        <td data-label="Status"><StatusBadge status={o.status} size="sm" /></td>
-                        <td data-label="Rincian">
+                        <td data-label="Status" className="mobile-card-status"><StatusBadge status={o.status} size="sm" /></td>
+                        <td data-label="Rincian" className="mobile-card-actions">
                           <Link to={`/owner/orders/${o.id}`} className="link-btn">Lihat <Icon name="chevronRight" size={15} /></Link>
                         </td>
                       </tr>
@@ -250,7 +250,7 @@ export default function OwnerDashboard() {
                   <h2 id="recent-purchases-title">Pembelian Bahan Terkini</h2>
                   <p className="muted">Transaksi pengadaan bahan yang dicatat oleh Owner maupun Tim Dapur.</p>
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
@@ -279,22 +279,22 @@ export default function OwnerDashboard() {
                   <tbody>
                     {purchases.recentPurchases.map((p) => (
                       <tr key={p.id}>
-                        <td>
+                        <th scope="row">
                           <Link to="/owner/purchases" className="code-link" style={{ fontFamily: 'monospace' }}>
                             {p.id}
                           </Link>
-                        </td>
-                        <td>{formatDateShort(p.purchaseDate)}</td>
-                        <td><strong>{p.supplier}</strong></td>
-                        <td style={{ textAlign: 'center' }}>
+                        </th>
+                        <td data-label="Tanggal Beli">{formatDateShort(p.purchaseDate)}</td>
+                        <td data-label="Toko / Pemasok"><strong>{p.supplier}</strong></td>
+                        <td data-label="Bahan" style={{ textAlign: 'center' }}>
                           <span className="badge badge--neutral" style={{ fontSize: '0.75rem' }}>
                             {(p.items || []).length} jenis
                           </span>
                         </td>
-                        <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand-red)' }}>
+                        <td data-label="Total Pembelian" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand-red)' }}>
                           {rupiah(p.total)}
                         </td>
-                        <td>
+                        <td data-label="Dicatat Oleh">
                           <span className={`badge ${p.createdBy?.role === 'owner' ? 'badge--info' : 'badge--warning'}`} style={{ fontSize: '0.72rem' }}>
                             {p.createdBy?.name}
                           </span>

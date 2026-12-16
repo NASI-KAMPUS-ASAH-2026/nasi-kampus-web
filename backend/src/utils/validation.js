@@ -30,6 +30,9 @@ export const validateOrder = [
  */
 export const validateLogin = [
   body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email wajib diisi.')
     .isEmail()
     .withMessage('Format email tidak valid.'),
   body('password')
@@ -37,6 +40,11 @@ export const validateLogin = [
     .withMessage('Password wajib diisi.')
     .isLength({ min: 4 })
     .withMessage('Password minimal 4 karakter.'),
+  body('role')
+    .notEmpty()
+    .withMessage('Role wajib dipilih.')
+    .isIn(['admin', 'owner', 'kitchen'])
+    .withMessage('Role tidak valid. Pilih Admin, Owner, atau Tim Dapur.'),
 ];
 
 /**
@@ -64,11 +72,62 @@ export const validatePurchase = [
     .withMessage('Tanggal pembelian harus berupa format tanggal yang valid.'),
   body('supplier')
     .notEmpty()
-    .withMessage('Nama supplier wajib diisi.')
+    .withMessage('Nama toko wajib diisi.')
     .trim(),
   body('items')
     .isArray({ min: 1 })
     .withMessage('Pembelian harus memiliki minimal 1 item.'),
+];
+
+/**
+ * Validasi pembuatan akun Admin / Tim Dapur oleh Owner
+ */
+export const validateCreateUser = [
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Nama lengkap wajib diisi.'),
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email wajib diisi.')
+    .isEmail()
+    .withMessage('Format email tidak valid.'),
+  body('password')
+    .notEmpty()
+    .withMessage('Password wajib diisi.')
+    .isLength({ min: 4 })
+    .withMessage('Password minimal 4 karakter.'),
+  body('role')
+    .notEmpty()
+    .withMessage('Role akun wajib dipilih.')
+    .isIn(['admin', 'kitchen'])
+    .withMessage('Role hanya dapat diisi Admin atau Tim Dapur.'),
+];
+
+/**
+ * Validasi pembaruan akun Admin / Tim Dapur oleh Owner
+ */
+export const validateUpdateUser = [
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Nama lengkap wajib diisi.'),
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email wajib diisi.')
+    .isEmail()
+    .withMessage('Format email tidak valid.'),
+  body('password')
+    .optional({ values: 'falsy' })
+    .isLength({ min: 4 })
+    .withMessage('Password minimal 4 karakter.'),
+  body('role')
+    .notEmpty()
+    .withMessage('Role akun wajib dipilih.')
+    .isIn(['admin', 'kitchen'])
+    .withMessage('Role hanya dapat diisi Admin atau Tim Dapur.'),
 ];
 
 /**

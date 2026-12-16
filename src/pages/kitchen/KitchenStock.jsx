@@ -1,24 +1,18 @@
 import { useMemo, useState, useEffect } from 'react';
 import Icon from '../../components/Icon';
-import { BlockSkeleton, EmptyState, ErrorState } from '../../components/States';
-import { useToast } from '../../components/ui/Toast';
+import { BlockSkeleton, ErrorState } from '../../components/States';
 import { useAsync } from '../../hooks/useAsync';
-import {
-  getIngredients,
-  getPurchases,
-  INGREDIENT_CATEGORIES,
-} from '../../services/api';
+import { getPurchases } from '../../services/api';
+import { authHelper } from '../../services/authHelper';
 import { formatDateShort, rupiah } from '../../utils/format';
 import PurchaseFormModal from '../../components/stock/PurchaseFormModal';
 import PurchaseDetailModal from '../../components/stock/PurchaseDetailModal';
 
-export default function KitchenStock({ defaultTab = 'stock' }) {
-  const { show } = useToast();
-  const kitchenUser = { role: 'kitchen', name: 'Tim Dapur', userId: 2 };
-
-  // Filter Bahan
-  const [ingQuery, setIngQuery] = useState('');
-  const [ingCategory, setIngCategory] = useState('all');
+export default function KitchenStock() {
+  const sessionUser = authHelper.getUser();
+  const kitchenUser = sessionUser
+    ? { ...sessionUser, role: sessionUser.role || 'kitchen' }
+    : { role: 'kitchen', name: 'Tim Dapur' };
 
   // Filter Pembelian
   const [txQuery, setTxQuery] = useState('');
@@ -29,17 +23,6 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPurchase, setEditingPurchase] = useState(null);
   const [selectedPurchase, setSelectedPurchase] = useState(null);
-
-  // Ambil data bahan (read-only katalog acuan untuk dapur)
-  const {
-    data: ingredients,
-    loading: ingredientsLoading,
-    error: ingredientsError,
-    reload: reloadIngredients,
-  } = useAsync(
-    () => getIngredients({ q: ingQuery, category: ingCategory }),
-    [ingQuery, ingCategory]
-  );
 
   // Ambil riwayat pembelian (Hanya transaksi milik Tim Dapur)
   const {
@@ -54,30 +37,21 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
 
   // Event listener pembaruan otomatis lintas tab
   useEffect(() => {
-    const handleStockUpdate = () => reloadIngredients();
-    const handlePurchasesUpdate = () => {
-      reloadIngredients();
-      reloadPurchases();
-    };
+    const handlePurchasesUpdate = () => reloadPurchases();
 
-    window.addEventListener('nk_stock_updated', handleStockUpdate);
     window.addEventListener('nk_purchases_updated', handlePurchasesUpdate);
     return () => {
-      window.removeEventListener('nk_stock_updated', handleStockUpdate);
       window.removeEventListener('nk_purchases_updated', handlePurchasesUpdate);
     };
-  }, [reloadIngredients, reloadPurchases]);
+  }, [reloadPurchases]);
 
-  const ingList = ingredients || [];
   const txList = purchases || [];
 
   // Metrik KPI
   const metrics = useMemo(() => {
-    const totalIngredients = ingList.length;
-    const activeCategories = new Set(ingList.map((i) => i.category).filter(Boolean)).size;
     const totalSpentKitchen = txList.reduce((s, p) => s + (Number(p.total) || 0), 0);
-    return { totalIngredients, activeCategories, totalSpentKitchen, txCount: txList.length };
-  }, [ingList, txList]);
+    return { totalSpentKitchen, txCount: txList.length };
+  }, [txList]);
 
   const handleOpenAddPurchase = () => {
     setEditingPurchase(null);
@@ -89,190 +63,40 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
     setIsFormOpen(true);
   };
 
-  const isStockPage = defaultTab === 'stock';
-
   return (
     <div className="owner-page">
       {/* Header Halaman */}
       <header className="kitchen-head" style={{ marginBottom: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
-          <div>
-            <h1>{isStockPage ? 'Daftar Bahan Baku' : 'Riwayat Pembelian Tim Dapur'}</h1>
-            <p>
-              {isStockPage
-                ? 'Katalog acuan nama bahan, kategori, dan satuan standar untuk pencatatan pembelian dapur.'
-                : 'Daftar transaksi belanja bahan baku yang dicatat oleh Tim Dapur.'}
-            </p>
-          </div>
-          {!isStockPage && (
-            <div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleOpenAddPurchase}
-                style={{ gap: 8 }}
-              >
-                <Icon name="plus" size={17} /> Catat Pembelian Bahan
-              </button>
-            </div>
-          )}
+        <h1>Riwayat Pembelian Tim Dapur</h1>
+        <p>Daftar transaksi belanja bahan baku yang dicatat oleh Tim Dapur.</p>
+        <div style={{ marginTop: 8 }}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleOpenAddPurchase}
+            style={{ gap: 8 }}
+          >
+            <Icon name="plus" size={17} /> Catat Pembelian Bahan
+          </button>
         </div>
       </header>
 
       {/* Kartu Metrik Ringkas */}
-      <section className="kitchen-kpi-grid" style={{ marginBottom: 20 }} aria-label="Statistik bahan dan pembelian dapur">
-        {isStockPage ? (
-          <>
-            <article className="kitchen-kpi-card">
-              <div className="kitchen-kpi-top">
-                <span>Jenis Bahan Terdaftar</span>
-                <span className="kpi-ic kpi-ic--red"><Icon name="box" size={18} /></span>
-              </div>
-              <strong className="kitchen-kpi-val">{metrics.totalIngredients}</strong>
-              <span className="kitchen-kpi-sub">Katalog master bahan</span>
-            </article>
-
-            <article className="kitchen-kpi-card">
-              <div className="kitchen-kpi-top">
-                <span>Kategori Bahan</span>
-                <span className="kpi-ic kpi-ic--orange"><Icon name="grid" size={18} /></span>
-              </div>
-              <strong className="kitchen-kpi-val">{metrics.activeCategories}</strong>
-              <span className="kitchen-kpi-sub">Pengelompokan bahan baku</span>
-            </article>
-          </>
-        ) : (
-          <article className="kitchen-kpi-card">
-            <div className="kitchen-kpi-top">
-              <span>Belanja Bahan Tim Dapur</span>
-              <span className="kpi-ic kpi-ic--ok"><Icon name="wallet" size={18} /></span>
-            </div>
-            <strong className="kitchen-kpi-val" style={{ color: 'var(--brand-red)' }}>
-              {rupiah(metrics.totalSpentKitchen)}
-            </strong>
-            <span className="kitchen-kpi-sub">{metrics.txCount} transaksi tercatat</span>
-          </article>
-        )}
+      <section className="kitchen-kpi-grid" style={{ marginBottom: 20 }} aria-label="Statistik pembelian dapur">
+        <article className="kitchen-kpi-card">
+          <div className="kitchen-kpi-top">
+            <span>Belanja Bahan Tim Dapur</span>
+            <span className="kpi-ic kpi-ic--ok"><Icon name="wallet" size={18} /></span>
+          </div>
+          <strong className="kitchen-kpi-val" style={{ color: 'var(--brand-red)' }}>
+            {rupiah(metrics.totalSpentKitchen)}
+          </strong>
+          <span className="kitchen-kpi-sub">{metrics.txCount} transaksi tercatat</span>
+        </article>
       </section>
 
-      {/* TAB 1: DAFTAR BAHAN & STOK (READ-ONLY UNTUK DAPUR) */}
-      {isStockPage && (
-        <section aria-label="Daftar stok bahan dapur">
-          {/* Panel Filter Bahan */}
-          <div className="panel owner-filter-panel" style={{ marginBottom: 16 }}>
-            <div className="owner-filter-row">
-              <div className="search" style={{ flex: '1 1 240px' }}>
-                <Icon name="search" size={18} />
-                <input
-                  type="search"
-                  value={ingQuery}
-                  onChange={(e) => setIngQuery(e.target.value)}
-                  placeholder="Cari nama bahan dapur..."
-                  aria-label="Cari nama bahan"
-                />
-                {ingQuery && (
-                  <button
-                    type="button"
-                    className="search-clear"
-                    onClick={() => setIngQuery('')}
-                    aria-label="Bersihkan pencarian"
-                  >
-                    <Icon name="close" size={14} />
-                  </button>
-                )}
-              </div>
-
-              {/* Dropdown Kategori Bahan */}
-              <div className="filter-select-wrap" style={{ minWidth: 200 }}>
-                <select
-                  className="filter-select"
-                  value={ingCategory}
-                  onChange={(e) => setIngCategory(e.target.value)}
-                  aria-label="Pilih kategori bahan"
-                >
-                  <option value="all">Semua Kategori</option>
-                  {INGREDIENT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-                <span className="filter-select-icon" aria-hidden="true">
-                  <Icon name="chevronDown" size={16} />
-                </span>
-              </div>
-
-              {(ingQuery || ingCategory !== 'all') && (
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => { setIngQuery(''); setIngCategory('all'); }}
-                >
-                  Atur Ulang Filter
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Tabel Bahan */}
-          {ingredientsLoading && <BlockSkeleton h={320} label="Memuat daftar bahan" />}
-          {ingredientsError && <ErrorState title="Gagal memuat daftar bahan" onRetry={reloadIngredients} />}
-
-          {!ingredientsLoading && !ingredientsError && ingList.length === 0 && (
-            <EmptyState
-              title="Tidak ada bahan yang sesuai"
-              text="Coba ubah kata kunci pencarian atau sesuaikan pilihan kategori bahan."
-            />
-          )}
-
-          {!ingredientsLoading && !ingredientsError && ingList.length > 0 && (
-            <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-              <div className="table-wrapper">
-                <table className="owner-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: 110 }}>Kode</th>
-                      <th>Nama Bahan</th>
-                      <th>Kategori</th>
-                      <th style={{ textAlign: 'center', width: 110 }}>Satuan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ingList.map((ing) => (
-                      <tr key={ing.id}>
-                        <td>
-                          <span style={{ fontSize: '0.86rem', fontFamily: 'monospace', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-                            {ing.code || ing.id}
-                          </span>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
-                            {ing.name}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="badge badge--neutral" style={{ fontSize: '0.82rem', padding: '3px 10px', fontWeight: 500 }}>
-                            {ing.category}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>
-                            {ing.unit}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* TAB 2: RIWAYAT PEMBELIAN TIM DAPUR */}
-      {!isStockPage && (
-        <section aria-label="Riwayat pembelian bahan tim dapur">
+      {/* RIWAYAT PEMBELIAN TIM DAPUR */}
+      <section aria-label="Riwayat pembelian bahan tim dapur">
           {/* Panel Filter Pembelian */}
           <div className="panel owner-filter-panel" style={{ marginBottom: 16 }}>
             <div className="owner-filter-row">
@@ -324,23 +148,27 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
           {purchasesError && <ErrorState title="Gagal memuat pembelian" onRetry={reloadPurchases} />}
 
           {!purchasesLoading && !purchasesError && txList.length === 0 && (
-            <EmptyState
-              title={txQuery || txFrom || txTo ? 'Tidak ada transaksi yang cocok' : 'Belum ada pembelian oleh Tim Dapur'}
-              description={
-                txQuery || txFrom || txTo
-                  ? 'Ubah kata kunci pencarian atau sesuaikan rentang tanggal.'
-                  : 'Klik tombol Catat Pembelian Bahan di atas untuk mencatat belanja bahan dapur.'
-              }
-              action={
-                <button type="button" className="btn btn-primary" onClick={handleOpenAddPurchase}>
-                  <Icon name="plus" size={16} /> Catat Pembelian Sekarang
-                </button>
-              }
-            />
+            <div className="empty" style={{ maxWidth: 580, padding: '44px 32px' }}>
+              <div className="state-art" aria-hidden="true">
+                <span className="state-ring" />
+                <span className="state-ring state-ring--2" />
+                <span className="state-ic">
+                  <Icon name="box" size={34} strokeWidth={1.8} />
+                </span>
+              </div>
+              <h2 style={{ margin: txQuery || txFrom || txTo ? '0 0 8px' : 0 }}>
+                {txQuery || txFrom || txTo ? 'Tidak ada transaksi yang cocok' : 'Belum ada pembelian oleh Tim Dapur'}
+              </h2>
+              {(txQuery || txFrom || txTo) && (
+                <p style={{ margin: 0, lineHeight: 1.55 }}>
+                  Ubah kata kunci pencarian atau sesuaikan rentang tanggal.
+                </p>
+              )}
+            </div>
           )}
 
           {!purchasesLoading && !purchasesError && txList.length > 0 && (
-            <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
+            <div className="panel admin-table-card">
               <div className="table-wrapper">
                 <table className="owner-table">
                   <thead>
@@ -356,7 +184,7 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
                   <tbody>
                     {txList.map((p) => (
                       <tr key={p.id}>
-                        <td style={{ whiteSpace: 'nowrap' }}>
+                        <th scope="row" style={{ whiteSpace: 'nowrap' }}>
                           <button
                             type="button"
                             className="link-btn"
@@ -375,22 +203,22 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
                           >
                             {p.id}
                           </button>
-                        </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
+                        </th>
+                        <td data-label="Tanggal Pembelian" style={{ whiteSpace: 'nowrap' }}>
                           <span style={{ fontSize: '0.88rem' }}>{formatDateShort(p.purchaseDate)}</span>
                         </td>
-                        <td>
+                        <td data-label="Toko / Pemasok">
                           <strong>{p.supplier}</strong>
                         </td>
-                        <td style={{ textAlign: 'center' }}>
+                        <td data-label="Jumlah Jenis Bahan" style={{ textAlign: 'center' }}>
                           <span className="badge badge--neutral" style={{ fontSize: '0.76rem' }}>
                             {(p.items || []).length} Item
                           </span>
                         </td>
-                        <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand-red)', whiteSpace: 'nowrap' }}>
+                        <td data-label="Total Belanja" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand-red)', whiteSpace: 'nowrap' }}>
                           {rupiah(p.total)}
                         </td>
-                        <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        <td data-label="Aksi" className="mobile-card-actions" style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                           <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'center', alignItems: 'center' }}>
                             <button
                               type="button"
@@ -422,7 +250,6 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
             </div>
           )}
         </section>
-      )}
 
       {/* Modal Form Tambah / Edit Pembelian */}
       <PurchaseFormModal
@@ -430,10 +257,8 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
         onClose={() => setIsFormOpen(false)}
         purchase={editingPurchase}
         currentUser={kitchenUser}
-        onSuccess={() => {
-          reloadIngredients();
-          reloadPurchases();
-        }}
+        allowReceiptUpload
+        onSuccess={reloadPurchases}
       />
 
       {/* Modal Rincian Pembelian */}

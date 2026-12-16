@@ -19,7 +19,7 @@ export const INGREDIENT_CATEGORIES = [
  */
 export async function getIngredients(req, res) {
   try {
-    const { q, category, lowStockOnly } = req.query;
+    const { q, category, status } = req.query;
 
     const where = {};
     if (q) {
@@ -28,15 +28,16 @@ export async function getIngredients(req, res) {
     if (category && category !== 'all') {
       where.category = category;
     }
+    if (status === 'active') {
+      where.isActive = true;
+    } else if (status === 'inactive') {
+      where.isActive = false;
+    }
 
-    let ingredients = await prisma.ingredient.findMany({
+    const ingredients = await prisma.ingredient.findMany({
       where,
       orderBy: { name: 'asc' },
     });
-
-    if (lowStockOnly === 'true' || lowStockOnly === true) {
-      ingredients = ingredients.filter((i) => Number(i.currentStock) <= Number(i.minStock));
-    }
 
     return res.json({
       success: true,
@@ -134,7 +135,7 @@ export async function updateIngredient(req, res) {
   try {
     const { id } = req.params;
     const ingId = parseInt(id, 10);
-    const { name, category, unit, minStock } = req.body;
+    const { name, category, unit, minStock, isActive } = req.body;
 
     const ingredient = await prisma.ingredient.findUnique({ where: { id: ingId } });
     if (!ingredient) {
@@ -164,6 +165,7 @@ export async function updateIngredient(req, res) {
         category: category || ingredient.category,
         unit: unit ? unit.trim() : ingredient.unit,
         minStock: minStock !== undefined ? Math.max(0, parseFloat(minStock) || 0) : ingredient.minStock,
+        ...(typeof isActive === 'boolean' ? { isActive } : {}),
       },
     });
 
@@ -179,44 +181,45 @@ export async function updateIngredient(req, res) {
 }
 
 /**
- * Hapus bahan baku (Owner only)
+ * Aktifkan atau nonaktifkan bahan baku (Owner only)
+ * Menggantikan penghapusan fisik agar riwayat pembelian tetap aman terjaga
  */
-export async function deleteIngredient(req, res) {
+export async function toggleIngredientStatus(req, res) {
   try {
     const { id } = req.params;
     const ingId = parseInt(id, 10);
 
     const ingredient = await prisma.ingredient.findUnique({
       where: { id: ingId },
-      include: { purchaseItems: { take: 1 } },
     });
 
     if (!ingredient) {
       return res.status(404).json({ success: false, message: 'Bahan baku tidak ditemukan.' });
     }
 
-    if (ingredient.purchaseItems.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Bahan "${ingredient.name}" sudah memiliki riwayat transaksi pembelian dan tidak boleh dihapus agar data konsisten.`,
-      });
-    }
+    const nextActive =
+      typeof req.body?.isActive === 'boolean' ? req.body.isActive : !ingredient.isActive;
 
-    await prisma.ingredient.delete({ where: { id: ingId } });
+    const updated = await prisma.ingredient.update({
+      where: { id: ingId },
+      data: { isActive: nextActive },
+    });
 
     return res.json({
       success: true,
-      message: `Bahan "${ingredient.name}" berhasil dihapus.`,
-      id: ingId,
+      message: nextActive
+        ? `Bahan "${updated.name}" berhasil diaktifkan.`
+        : `Bahan "${updated.name}" berhasil dinonaktifkan.`,
+      data: updated,
     });
   } catch (error) {
-    console.error('Error deleteIngredient:', error);
-    return res.status(500).json({ success: false, message: 'Gagal menghapus bahan baku.', error: error.message });
+    console.error('Error toggleIngredientStatus:', error);
+    return res.status(500).json({ success: false, message: 'Gagal mengubah status bahan baku.', error: error.message });
   }
 }
 
 /**
- * Ringkasan stok bahan baku
+ * Ringkasan katalog bahan baku
  */
 export async function getStockSummary(req, res) {
   try {
@@ -224,7 +227,8 @@ export async function getStockSummary(req, res) {
       orderBy: { name: 'asc' },
     });
 
-    const lowStockList = all.filter((i) => Number(i.currentStock) <= Number(i.minStock));
+    const activeCount = all.filter((i) => i.isActive !== false).length;
+    const inactiveCount = all.length - activeCount;
 
     const byCategory = {};
     INGREDIENT_CATEGORIES.forEach((cat) => {
@@ -243,13 +247,13 @@ export async function getStockSummary(req, res) {
       success: true,
       data: {
         totalIngredients: all.length,
-        lowStockCount: lowStockList.length,
-        lowStockList,
+        activeCount,
+        inactiveCount,
         byCategory,
       },
     });
   } catch (error) {
     console.error('Error getStockSummary:', error);
-    return res.status(500).json({ success: false, message: 'Gagal mengambil ringkasan stok.', error: error.message });
+    return res.status(500).json({ success: false, message: 'Gagal mengambil ringkasan bahan.', error: error.message });
   }
 }

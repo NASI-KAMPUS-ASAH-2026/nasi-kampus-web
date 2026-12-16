@@ -55,45 +55,56 @@ export default function OwnerOrderDetail() {
       <section className="panel owner-status-manage-panel" aria-label="Informasi status pesanan">
         <div className="manage-head">
           <div>
-            <h2>Status &amp; Verifikasi Pembayaran</h2>
-            <p className="muted">
+            <h2 style={{ fontSize: '1.08rem', margin: '0 0 4px' }}>Status &amp; Verifikasi Pembayaran</h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
               Status pesanan dan verifikasi pembayaran dikelola oleh <strong>Admin</strong>. Pemilik hanya memiliki akses pantau (read-only).
             </p>
           </div>
           <StatusBadge status={o.status} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginTop: 16, padding: '16px 20px', background: 'var(--bg-subtle, rgba(0,0,0,0.03))', borderRadius: 8 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: 16,
+            marginTop: 16,
+            padding: '14px 18px',
+            background: 'var(--color-surface-subtle)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 10,
+          }}
+        >
           <div>
-            <span className="muted" style={{ fontSize: 12, display: 'block' }}>Status Pemrosesan</span>
-            <div style={{ marginTop: 4 }}><StatusBadge status={o.status} /></div>
+            <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Status Pemrosesan</span>
+            <StatusBadge status={o.status} size="sm" />
           </div>
           <div>
-            <span className="muted" style={{ fontSize: 12, display: 'block' }}>Total Tagihan</span>
-            <strong style={{ fontSize: 16 }}>{rupiah(o.total)}</strong>
+            <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Total Tagihan</span>
+            <strong style={{ fontSize: '0.98rem' }}>{rupiah(o.total)}</strong>
           </div>
           <div>
-            <span className="muted" style={{ fontSize: 12, display: 'block' }}>DP / Terbayar</span>
-            <strong style={{ fontSize: 16, color: paid > 0 ? 'var(--success, #16a34a)' : 'var(--muted)' }}>
+            <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>DP / Terbayar</span>
+            <strong style={{ fontSize: '0.98rem', color: paid > 0 ? 'var(--color-success, #16a34a)' : 'var(--color-text-muted)' }}>
               {paid > 0 ? rupiah(paid) : 'Belum Ada DP'}
             </strong>
           </div>
           <div>
-            <span className="muted" style={{ fontSize: 12, display: 'block' }}>Sisa Tagihan</span>
-            <strong style={{ fontSize: 16, color: remaining > 0 ? 'var(--error, #dc2626)' : 'var(--success, #16a34a)' }}>
+            <span className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Sisa Tagihan</span>
+            <strong style={{ fontSize: '0.98rem', color: remaining > 0 ? 'var(--color-error, #dc2626)' : 'var(--color-success, #16a34a)' }}>
               {remaining > 0 ? rupiah(remaining) : 'Lunas'}
             </strong>
           </div>
         </div>
 
         {o.dpNotes && (
-          <div style={{ marginTop: 14, padding: '10px 14px', background: 'var(--bg-card, #fff)', borderLeft: '4px solid var(--brand)', borderRadius: 4, fontSize: 13 }}>
+          <div style={{ marginTop: 14, padding: '10px 14px', background: 'var(--color-surface-subtle)', borderLeft: '4px solid var(--brand)', borderRadius: 6, fontSize: '0.86rem' }}>
             <strong>Catatan Pembayaran dari Admin:</strong> {o.dpNotes}
           </div>
         )}
 
-        <div style={{ marginTop: 16, display: 'flex', gap: 10 }}>
-          {o.customer?.phone && (
+        {o.customer?.phone && (
+          <div style={{ marginTop: 16, display: 'flex', gap: 10 }}>
             <a
               href={`https://wa.me/${o.customer.phone}?text=${encodeURIComponent(
                 `Halo Kak ${o.customer?.name || ''}, mengenai pesanan ${o.id} di Nasi Kampus Samarinda...`
@@ -104,118 +115,126 @@ export default function OwnerOrderDetail() {
             >
               <Icon name="whatsapp" size={16} /> Hubungi Pemesan di WA
             </a>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
-      <div className="owner-detail-grid">
-        <section className="panel owner-card" aria-labelledby="items-heading">
-          <div className="owner-card-head">
-            <h2 id="items-heading">Rincian Item Pesanan</h2>
-            <span className="muted">{(o.lines || []).length} jenis menu · {totalPortions} porsi</span>
-          </div>
+      {/* Rincian Item Pesanan */}
+      <section className="panel owner-card" aria-labelledby="items-heading">
+        <div className="owner-card-head">
+          <h2 id="items-heading" style={{ fontSize: '1.08rem', margin: 0 }}>Rincian Item Pesanan</h2>
+          <span className="muted" style={{ fontSize: '0.86rem' }}>{(o.lines || []).length} jenis menu · {totalPortions} porsi</span>
+        </div>
 
-          <div tabIndex={0} role="region" aria-labelledby="items-heading" className="table-wrapper">
-            <table className="owner-table owner-table--items">
-              <caption className="sr-only">Daftar menu pada pesanan {o.id}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Nama Menu</th>
-                  <th scope="col">Kategori</th>
-                  <th scope="col">Harga Satuan</th>
-                  <th scope="col">Jumlah</th>
-                  <th scope="col">Subtotal Baris</th>
+        <div tabIndex={0} role="region" aria-labelledby="items-heading" className="table-wrapper">
+          <table className="owner-table owner-table--items">
+            <caption className="sr-only">Daftar menu pada pesanan {o.id}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Nama Menu</th>
+                <th scope="col">Kategori</th>
+                <th scope="col">Harga Satuan</th>
+                <th scope="col">Jumlah</th>
+                <th scope="col">Subtotal Baris</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(o.lines || []).map((l, idx) => (
+                <tr key={l.productId || idx}>
+                  <th scope="row">
+                    <Link to={`/menu/${l.productId}`} className="code-link">{l.name}</Link>
+                  </th>
+                  <td data-label="Kategori">{categoryLabel(l.category)}</td>
+                  <td data-label="Harga Satuan">{rupiah(l.unitPrice)}</td>
+                  <td data-label="Jumlah">{l.qty} porsi</td>
+                  <td data-label="Subtotal Baris"><strong>{rupiah(l.qty * l.unitPrice)}</strong></td>
                 </tr>
-              </thead>
-              <tbody>
-                {(o.lines || []).map((l, idx) => (
-                  <tr key={l.productId || idx}>
-                    <th scope="row">
-                      <Link to={`/menu/${l.productId}`} className="code-link">{l.name}</Link>
-                    </th>
-                    <td data-label="Kategori">{categoryLabel(l.category)}</td>
-                    <td data-label="Harga Satuan">{rupiah(l.unitPrice)}</td>
-                    <td data-label="Jumlah">{l.qty} porsi</td>
-                    <td data-label="Subtotal Baris"><strong>{rupiah(l.qty * l.unitPrice)}</strong></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-          <dl className="sum-list owner-detail-sum">
-            <div className="sum-row"><dt>Total kuantitas</dt><dd>{totalPortions} porsi</dd></div>
-            <div className="sum-row"><dt>Subtotal item</dt><dd>{rupiah(o.total)}</dd></div>
-            <div className="sum-row sum-total"><dt>Total pesanan</dt><dd>{rupiah(o.total)}</dd></div>
-          </dl>
-        </section>
+        <dl className="sum-list owner-detail-sum">
+          <div className="sum-row"><dt>Total kuantitas</dt><dd>{totalPortions} porsi</dd></div>
+          <div className="sum-row"><dt>Subtotal item</dt><dd>{rupiah(o.total)}</dd></div>
+          <div className="sum-row sum-total"><dt>Total pesanan</dt><dd>{rupiah(o.total)}</dd></div>
+        </dl>
+      </section>
 
-        <aside className="panel owner-card" aria-labelledby="meta-heading">
-          <h2 id="meta-heading">Informasi Pesanan</h2>
-          <dl className="meta-dl">
-            <div>
+      {/* Informasi Pesanan & Riwayat Status (Rangkuman Bersih & Mudah Dibaca) */}
+      <section className="panel owner-card" aria-labelledby="meta-heading">
+        <div className="owner-card-head" style={{ marginBottom: 8 }}>
+          <h2 id="meta-heading" style={{ fontSize: '1.08rem', margin: 0 }}>Informasi Pesanan</h2>
+        </div>
+
+        <div className="owner-info-grid">
+          <dl className="owner-info-list">
+            <div className="owner-info-row">
               <dt>Kode Referensi</dt>
               <dd><code>{o.id}</code></dd>
             </div>
-            <div>
+            <div className="owner-info-row">
               <dt>Status Saat Ini</dt>
               <dd><StatusBadge status={o.status} size="sm" /></dd>
             </div>
-            <div>
-              <dt>Nama Pemesan</dt>
-              <dd><strong>{o.customer?.name || o.customerAlias}</strong></dd>
-            </div>
-            {o.customer?.phone && (
-              <div>
-                <dt>WhatsApp Pemesan</dt>
-                <dd><code>{o.customer.phone}</code></dd>
-              </div>
-            )}
-            <div>
-              <dt>Metode Pengambilan</dt>
-              <dd>Ambil Sendiri di Dapur / Outlet Nasi Kampus Samarinda</dd>
-            </div>
-            <div>
+            <div className="owner-info-row">
               <dt>Tanggal Dibutuhkan</dt>
               <dd><strong>{formatDate(o.orderDate)}</strong></dd>
             </div>
             {paid > 0 && (
-              <div>
+              <div className="owner-info-row">
                 <dt>DP / Pembayaran</dt>
                 <dd><strong>{rupiah(paid)}</strong></dd>
               </div>
             )}
+          </dl>
+
+          <dl className="owner-info-list">
+            <div className="owner-info-row">
+              <dt>Nama Pemesan</dt>
+              <dd><strong>{o.customer?.name || o.customerAlias}</strong></dd>
+            </div>
+            {o.customer?.phone && (
+              <div className="owner-info-row">
+                <dt>WhatsApp Pemesan</dt>
+                <dd><code>{o.customer.phone}</code></dd>
+              </div>
+            )}
+            <div className="owner-info-row">
+              <dt>Metode Pengambilan</dt>
+              <dd>Ambil Sendiri di Dapur / Outlet Nasi Kampus Samarinda</dd>
+            </div>
             {o.dpNotes && (
-              <div>
+              <div className="owner-info-row">
                 <dt>Catatan Pembayaran</dt>
                 <dd>{o.dpNotes}</dd>
               </div>
             )}
-            <div>
+            <div className="owner-info-row">
               <dt>Catatan Pemesan</dt>
               <dd>{o.notes || <span className="muted">Tidak ada catatan tambahan</span>}</dd>
             </div>
           </dl>
+        </div>
 
-          {/* Log Riwayat Status */}
-          {Array.isArray(o.history) && o.history.length > 0 && (
-            <div className="owner-history-box">
-              <h3>Riwayat Perubahan Status</h3>
-              <ul className="owner-history-list">
-                {o.history.map((h, i) => (
-                  <li key={i}>
-                    <div className="history-head">
-                      <strong>{h.status}</strong>
-                      <small>{formatDateTime(h.at)}</small>
-                    </div>
-                    {h.note && <p className="history-note">{h.note}</p>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </aside>
-      </div>
+        {/* Log Riwayat Status */}
+        {Array.isArray(o.history) && o.history.length > 0 && (
+          <div className="owner-history-box">
+            <h3>Riwayat Perubahan Status</h3>
+            <ul className="owner-history-list">
+              {o.history.map((h, i) => (
+                <li key={i}>
+                  <div className="history-head">
+                    <strong>{h.status}</strong>
+                    <small>{formatDateTime(h.at)}</small>
+                  </div>
+                  {h.note && <p className="history-note">{h.note}</p>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

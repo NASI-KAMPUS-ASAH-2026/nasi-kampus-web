@@ -20,9 +20,10 @@ function normalizePurchase(p) {
     id: p.purchaseCode || p.id,
     purchaseCode: p.purchaseCode || p.id,
     purchaseDate: pDateStr,
+    receiptImage: p.receiptImage || null,
     items: (p.items || []).map((it) => ({
       ingredientId: it.ingredientId,
-      ingredientName: it.ingredient?.name || it.ingredientName || '',
+      ingredientName: it.ingredientName || it.ingredient?.name || '',
       category: it.ingredient?.category || it.category || '',
       unit: it.ingredient?.unit || it.unit || '',
       qty: it.qty,
@@ -39,7 +40,7 @@ export async function getIngredients(filter = {}) {
     const params = new URLSearchParams();
     if (filter.q) params.set('q', filter.q);
     if (filter.category && filter.category !== 'all') params.set('category', filter.category);
-    if (filter.lowStockOnly) params.set('lowStockOnly', 'true');
+    if (filter.status && filter.status !== 'all') params.set('status', filter.status);
 
     const res = await fetch(`${API_BASE}/ingredients?${params.toString()}`, {
       headers: { ...authHelper.getAuthHeaders() },
@@ -108,15 +109,19 @@ export async function updateIngredient(id, { name, category, unit, minStock }) {
   return data.data;
 }
 
-export async function deleteIngredient(id) {
-  const res = await fetch(`${API_BASE}/ingredients/${id}`, {
-    method: 'DELETE',
-    headers: { ...authHelper.getAuthHeaders() },
+export async function toggleIngredientStatus(id, isActive) {
+  const res = await fetch(`${API_BASE}/ingredients/${id}/status`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHelper.getAuthHeaders(),
+    },
+    body: JSON.stringify({ isActive }),
   });
 
   const data = await res.json();
   if (!res.ok || !data.success) {
-    throw new Error(data.message || 'Gagal menghapus bahan baku.');
+    throw new Error(data.message || 'Gagal mengubah status bahan baku.');
   }
 
   return data;
@@ -162,14 +167,34 @@ export async function getPurchase(id) {
   return null;
 }
 
-export async function createPurchase({ purchaseDate, supplier, items, notes = '' }) {
+export async function uploadPurchaseReceipt(file) {
+  const formData = new FormData();
+  formData.append('receipt', file);
+
+  const res = await fetch(`${API_BASE}/purchases/upload-receipt`, {
+    method: 'POST',
+    headers: {
+      ...authHelper.getAuthHeaders(),
+    },
+    body: formData,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || 'Gagal mengunggah foto struk pembelanjaan.');
+  }
+
+  return data.url;
+}
+
+export async function createPurchase({ purchaseDate, supplier, items, notes = '', receiptImage = null }) {
   const res = await fetch(`${API_BASE}/purchases`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       ...authHelper.getAuthHeaders(),
     },
-    body: JSON.stringify({ purchaseDate, supplier, items, notes }),
+    body: JSON.stringify({ purchaseDate, supplier, items, notes, receiptImage }),
   });
 
   const data = await res.json();
@@ -180,14 +205,19 @@ export async function createPurchase({ purchaseDate, supplier, items, notes = ''
   return normalizePurchase(data.data);
 }
 
-export async function updatePurchase(id, { purchaseDate, supplier, items, notes }) {
+export async function updatePurchase(id, { purchaseDate, supplier, items, notes, receiptImage }) {
+  const bodyPayload = { purchaseDate, supplier, items, notes };
+  if (receiptImage !== undefined) {
+    bodyPayload.receiptImage = receiptImage;
+  }
+
   const res = await fetch(`${API_BASE}/purchases/${id}`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
       ...authHelper.getAuthHeaders(),
     },
-    body: JSON.stringify({ purchaseDate, supplier, items, notes }),
+    body: JSON.stringify(bodyPayload),
   });
 
   const data = await res.json();

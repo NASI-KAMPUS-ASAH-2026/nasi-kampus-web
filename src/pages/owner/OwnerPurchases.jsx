@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import Icon from '../../components/Icon';
-import { BlockSkeleton, EmptyState, ErrorState } from '../../components/States';
+import { BlockSkeleton, ErrorState } from '../../components/States';
 import { useToast } from '../../components/ui/Toast';
 import { useAsync } from '../../hooks/useAsync';
 import { getPurchases } from '../../services/api';
@@ -173,29 +173,34 @@ export default function OwnerPurchases() {
       {error && <ErrorState title="Gagal memuat riwayat pembelian" onRetry={reload} />}
 
       {!loading && !error && list.length === 0 && (
-        <EmptyState
-          title={hasFilter ? 'Tidak ada transaksi yang cocok' : 'Belum ada transaksi pembelian'}
-          description={
-            hasFilter
-              ? 'Silakan ubah kata kunci pencarian atau sesuaikan rentang tanggal.'
-              : 'Klik tombol Catat Pembelian Bahan di atas untuk memasukkan pengadaan bahan pertama.'
-          }
-          action={
-            hasFilter ? (
-              <button type="button" className="btn btn-outline" onClick={resetFilters}>
-                Bersihkan Filter
-              </button>
-            ) : (
-              <button type="button" className="btn btn-primary" onClick={handleOpenAdd}>
-                <Icon name="plus" size={16} /> Catat Pembelian Pertama
-              </button>
-            )
-          }
-        />
+        <div className="empty" style={{ maxWidth: 580, padding: '44px 32px' }}>
+          <div className="state-art" aria-hidden="true">
+            <span className="state-ring" />
+            <span className="state-ring state-ring--2" />
+            <span className="state-ic">
+              <Icon name="box" size={34} strokeWidth={1.8} />
+            </span>
+          </div>
+          <h2 style={{ margin: hasFilter ? '0 0 8px' : 0 }}>
+            {hasFilter ? 'Tidak ada transaksi yang cocok' : 'Belum ada transaksi pembelian'}
+          </h2>
+          {hasFilter && (
+            <>
+              <p style={{ margin: '0 0 20px', lineHeight: 1.55 }}>
+                Silakan ubah kata kunci pencarian atau sesuaikan rentang tanggal.
+              </p>
+              <div className="empty-actions">
+                <button type="button" className="btn btn-outline" onClick={resetFilters}>
+                  Bersihkan Filter
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {!loading && !error && list.length > 0 && (
-        <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="panel admin-table-card">
           <div className="table-wrapper">
             <table className="owner-table">
               <thead>
@@ -214,7 +219,7 @@ export default function OwnerPurchases() {
                   const isOwnerCreator = p.createdBy?.role === 'owner';
                   return (
                     <tr key={p.id}>
-                      <td style={{ whiteSpace: 'nowrap' }}>
+                      <th scope="row" style={{ whiteSpace: 'nowrap' }}>
                         <button
                           type="button"
                           className="link-btn"
@@ -233,23 +238,23 @@ export default function OwnerPurchases() {
                         >
                           {p.id}
                         </button>
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
+                      </th>
+                      <td data-label="Tanggal Beli" style={{ whiteSpace: 'nowrap' }}>
                         <span style={{ fontSize: '0.88rem' }}>{formatDateShort(p.purchaseDate)}</span>
                       </td>
-                      <td>
+                      <td data-label="Toko / Pemasok">
                         <strong>{p.supplier}</strong>
                       </td>
-                      <td style={{ textAlign: 'center' }}>
+                      <td data-label="Jenis Bahan" style={{ textAlign: 'center' }}>
                         <span className="badge badge--neutral" style={{ fontSize: '0.78rem' }}>
                           {(p.items || []).length} Item
                         </span>
                       </td>
-                      <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand-red)', whiteSpace: 'nowrap' }}>
+                      <td data-label="Total Pembelian" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--brand-red)', whiteSpace: 'nowrap' }}>
                         {rupiah(p.total)}
                       </td>
-                      <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <td data-label="Dicatat Oleh">
+                        <div className="mobile-card-stack-val" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                           <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>
                             {p.createdBy?.name || '—'}
                           </span>
@@ -261,7 +266,7 @@ export default function OwnerPurchases() {
                           </span>
                         </div>
                       </td>
-                      <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                      <td data-label="Aksi" className="mobile-card-actions" style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'center', alignItems: 'center' }}>
                           <button
                             type="button"
@@ -295,10 +300,13 @@ export default function OwnerPurchases() {
           {/* Pagination */}
           {totalPages > 1 && (
             <footer
+              className="pagination-bar"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 10,
                 padding: '12px 18px',
                 borderTop: '1px solid var(--color-border)',
                 fontSize: '0.86rem',

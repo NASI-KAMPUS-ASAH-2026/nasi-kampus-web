@@ -185,13 +185,13 @@ export default function AdminDashboard() {
               <tbody>
                 {recentOrders.map(o => (
                   <tr key={o.id}>
-                    <td><code style={{ fontSize: 12 }}>{o.id}</code></td>
-                    <td>{o.customerName}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{formatDateShort(o.pickupDate)} {o.pickupTime}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{rupiah(o.total)}</td>
-                    <td><AdminStatusBadge status={o.status} /></td>
-                    <td><PaymentBadge status={o.paymentStatus} /></td>
-                    <td>
+                    <th scope="row"><code style={{ fontSize: 12 }}>{o.id}</code></th>
+                    <td data-label="Pelanggan">{o.customerName}</td>
+                    <td data-label="Jadwal Ambil" style={{ whiteSpace: 'nowrap' }}>{formatDateShort(o.pickupDate)} {o.pickupTime}</td>
+                    <td data-label="Total" style={{ whiteSpace: 'nowrap' }}>{rupiah(o.total)}</td>
+                    <td data-label="Status" className="mobile-card-status"><AdminStatusBadge status={o.status} /></td>
+                    <td data-label="Bayar" className="mobile-card-status"><PaymentBadge status={o.paymentStatus} /></td>
+                    <td data-label="Aksi" className="mobile-card-actions">
                       <button
                         type="button"
                         className="btn btn-ghost btn-xs"
@@ -277,7 +277,7 @@ export default function AdminDashboard() {
                       <span style={{ fontWeight: 600, fontSize: 13 }}>{o.customerName}</span>
                       <AdminStatusBadge status={o.status} />
                     </div>
-                    <code style={{ fontSize: 11, color: 'var(--muted)' }}>{o.id}</code>
+                    <code style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{o.id}</code>
                   </div>
                 ))
               )}

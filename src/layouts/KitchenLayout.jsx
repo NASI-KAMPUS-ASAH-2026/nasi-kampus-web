@@ -6,10 +6,10 @@ import { useTheme } from '../context/ThemeContext';
 import { useScrollToTopOnNavigate } from './CustomerLayout';
 import { kitchenAuth } from '../services/kitchenAuth';
 import { ownerAuth } from '../services/ownerAuth';
+import { authHelper } from '../services/authHelper';
 
 const NAV = [
   { to: '/dapur/dashboard', label: 'Antrean Dapur', icon: 'flame' },
-  { to: '/dapur/stock', label: 'Daftar Bahan', icon: 'box' },
   { to: '/dapur/purchases', label: 'Pembelian Bahan', icon: 'receipt' },
 ];
 
@@ -21,6 +21,31 @@ export default function KitchenLayout() {
   const { theme, toggleTheme } = useTheme();
   const toggleRef = useRef(null);
   useScrollToTopOnNavigate();
+
+  useEffect(() => {
+    let active = true;
+    if (!kitchenAuth.isAuthenticated()) {
+      navigate('/dapur/login', { replace: true });
+      return undefined;
+    }
+
+    const checkActive = () => {
+      authHelper.verifySession().then((res) => {
+        if (!active) return;
+        if (!res.valid || !['kitchen', 'owner'].includes(res.user?.role)) {
+          navigate('/login', { replace: true });
+        }
+      });
+    };
+
+    checkActive();
+    window.addEventListener('focus', checkActive);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', checkActive);
+    };
+  }, [pathname, navigate]);
 
   useEffect(() => setDrawerOpen(false), [pathname]);
 

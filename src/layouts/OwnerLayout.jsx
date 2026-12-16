@@ -6,6 +6,8 @@ import { useTheme } from '../context/ThemeContext';
 import { useScrollToTopOnNavigate } from './CustomerLayout';
 import { ownerAuth } from '../services/ownerAuth';
 import { kitchenAuth } from '../services/kitchenAuth';
+import { adminAuth } from '../services/adminAuth';
+import { authHelper } from '../services/authHelper';
 
 const NAV = [
   { to: '/owner/dashboard', label: 'Ringkasan', icon: 'grid' },
@@ -13,6 +15,7 @@ const NAV = [
   { to: '/owner/ingredients', label: 'Master Bahan', icon: 'box' },
   { to: '/owner/purchases', label: 'Pembelian Bahan', icon: 'receipt' },
   { to: '/owner/reports', label: 'Laporan', icon: 'chart' },
+  { to: '/owner/users', label: 'Manajemen Akun', icon: 'user' },
 ];
 
 export default function OwnerLayout() {
@@ -25,10 +28,29 @@ export default function OwnerLayout() {
   useScrollToTopOnNavigate();
 
   useEffect(() => {
-    if (kitchenAuth.isAuthenticated() && !ownerAuth.isAuthenticated()) {
-      navigate('/dapur/dashboard', { replace: true });
+    let active = true;
+    if (!ownerAuth.isAuthenticated()) {
+      if (adminAuth.isAuthenticated()) {
+        navigate('/admin/orders', { replace: true });
+      } else if (kitchenAuth.isAuthenticated()) {
+        navigate('/dapur/dashboard', { replace: true });
+      } else {
+        navigate('/owner/login', { replace: true });
+      }
+      return undefined;
     }
-  }, [navigate]);
+
+    authHelper.verifySession().then((res) => {
+      if (!active) return;
+      if (!res.valid || res.user?.role !== 'owner') {
+        navigate('/owner/login', { replace: true });
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [pathname, navigate]);
 
   useEffect(() => setDrawerOpen(false), [pathname]);
 

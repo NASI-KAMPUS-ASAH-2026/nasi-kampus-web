@@ -17,9 +17,9 @@ export async function getPurchases(req, res) {
 
     const where = {};
 
-    // Tim dapur hanya melihat transaksi buatannya sendiri
+    // Semua akun Tim Dapur mengakses data transaksi belanja Tim Dapur yang sama
     if (role === 'kitchen') {
-      where.createdById = userId;
+      where.createdBy = { role: 'kitchen' };
     }
 
     if (from || to) {
@@ -102,11 +102,96 @@ export async function getPurchase(req, res) {
 }
 
 /**
+ * Validasi dan bangun daftar item pembelian (mendukung input nama manual maupun ingredientId)
+ */
+async function validateAndBuildPurchaseItems(items) {
+  const normalizedKeys = [];
+  const numericIds = [];
+
+  for (const item of items) {
+    const manualName = typeof item.ingredientName === 'string' ? item.ingredientName.trim() : '';
+    if (manualName) {
+      normalizedKeys.push(`name:${manualName.toLowerCase()}`);
+    } else if (item.ingredientId) {
+      const idNum = Number(item.ingredientId);
+      numericIds.push(idNum);
+      normalizedKeys.push(`id:${idNum}`);
+    } else {
+      return { error: 'Nama bahan pada setiap baris wajib diisi.' };
+    }
+  }
+
+  if (new Set(normalizedKeys).size !== normalizedKeys.length) {
+    return {
+      error: 'Terdapat bahan duplikat dalam satu transaksi. Gabungkan jumlahnya dalam satu baris.',
+    };
+  }
+
+  const manualNames = items
+    .map((i) => (typeof i.ingredientName === 'string' ? i.ingredientName.trim() : ''))
+    .filter(Boolean);
+
+  const ingredients =
+    numericIds.length > 0 || manualNames.length > 0
+      ? await prisma.ingredient.findMany({
+          where: {
+            OR: [
+              ...(numericIds.length > 0 ? [{ id: { in: numericIds } }] : []),
+              ...(manualNames.length > 0 ? [{ name: { in: manualNames } }] : []),
+            ],
+          },
+        })
+      : [];
+
+  const ingById = new Map(ingredients.map((ing) => [ing.id, ing]));
+  const ingByName = new Map(ingredients.map((ing) => [ing.name.trim().toLowerCase(), ing]));
+
+  const validatedItems = [];
+  let grandTotal = 0;
+
+  for (const item of items) {
+    const manualName = typeof item.ingredientName === 'string' ? item.ingredientName.trim() : '';
+    const ing = manualName
+      ? ingByName.get(manualName.toLowerCase()) || null
+      : ingById.get(Number(item.ingredientId)) || null;
+
+    if (!manualName && !ing) {
+      return { error: `Bahan dengan ID "${item.ingredientId}" tidak ditemukan.` };
+    }
+
+    const displayName = manualName || ing.name;
+
+    const qty = parseFloat(item.qty);
+    if (isNaN(qty) || qty <= 0) {
+      return { error: `Jumlah untuk bahan "${displayName}" harus lebih besar dari 0.` };
+    }
+
+    const unitPrice = parseInt(item.unitPrice, 10);
+    if (isNaN(unitPrice) || unitPrice < 0) {
+      return { error: `Harga satuan untuk bahan "${displayName}" tidak boleh negatif.` };
+    }
+
+    const subtotal = Math.round(qty * unitPrice);
+    grandTotal += subtotal;
+
+    validatedItems.push({
+      ingredientId: ing ? ing.id : null,
+      ingredientName: displayName,
+      qty,
+      unitPrice,
+      subtotal,
+    });
+  }
+
+  return { validatedItems, grandTotal };
+}
+
+/**
  * Buat transaksi pembelian baru multi-item
  */
 export async function createPurchase(req, res) {
   try {
-    const { purchaseDate, supplier, items, notes = '' } = req.body;
+    const { purchaseDate, supplier, items, notes = '', receiptImage = null } = req.body;
     const userId = req.user.id;
 
     if (!purchaseDate) {
@@ -114,63 +199,15 @@ export async function createPurchase(req, res) {
     }
     const trimmedSupplier = (supplier || '').trim();
     if (!trimmedSupplier) {
-      return res.status(400).json({ success: false, message: 'Nama toko/supplier wajib diisi.' });
+      return res.status(400).json({ success: false, message: 'Nama toko wajib diisi.' });
     }
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: 'Item pembelian tidak boleh kosong.' });
     }
 
-    // Validasi item dan cegah duplikat ID bahan dalam 1 transaksi
-    const ingredientIds = items.map((i) => i.ingredientId);
-    if (new Set(ingredientIds).size !== ingredientIds.length) {
-      return res.status(400).json({
-        success: false,
-        message: 'Terdapat bahan duplikat dalam satu transaksi. Gabungkan jumlahnya dalam satu baris.',
-      });
-    }
-
-    const ingredients = await prisma.ingredient.findMany({
-      where: { id: { in: ingredientIds } },
-    });
-    const ingMap = new Map(ingredients.map((ing) => [ing.id, ing]));
-
-    const validatedItems = [];
-    let grandTotal = 0;
-
-    for (const item of items) {
-      const ing = ingMap.get(item.ingredientId);
-      if (!ing) {
-        return res.status(400).json({
-          success: false,
-          message: `Bahan dengan ID "${item.ingredientId}" tidak ditemukan.`,
-        });
-      }
-
-      const qty = parseFloat(item.qty);
-      if (isNaN(qty) || qty <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: `Jumlah untuk bahan "${ing.name}" harus lebih besar dari 0.`,
-        });
-      }
-
-      const unitPrice = parseInt(item.unitPrice, 10);
-      if (isNaN(unitPrice) || unitPrice < 0) {
-        return res.status(400).json({
-          success: false,
-          message: `Harga satuan untuk bahan "${ing.name}" tidak boleh negatif.`,
-        });
-      }
-
-      const subtotal = Math.round(qty * unitPrice);
-      grandTotal += subtotal;
-
-      validatedItems.push({
-        ingredientId: ing.id,
-        qty,
-        unitPrice,
-        subtotal,
-      });
+    const { error: itemError, validatedItems, grandTotal } = await validateAndBuildPurchaseItems(items);
+    if (itemError) {
+      return res.status(400).json({ success: false, message: itemError });
     }
 
     // Buat kode transaksi PB-YYYYMM-XXX
@@ -192,10 +229,12 @@ export async function createPurchase(req, res) {
           supplier: trimmedSupplier,
           total: grandTotal,
           notes: (notes || '').trim(),
+          receiptImage: receiptImage ? String(receiptImage).trim() : null,
           createdById: userId,
           items: {
             create: validatedItems.map((item) => ({
               ingredientId: item.ingredientId,
+              ingredientName: item.ingredientName,
               qty: item.qty,
               unitPrice: item.unitPrice,
               subtotal: item.subtotal,
@@ -230,12 +269,17 @@ export async function createPurchase(req, res) {
 export async function updatePurchase(req, res) {
   try {
     const { id } = req.params;
-    const pId = parseInt(id, 10);
-    const { purchaseDate, supplier, items, notes } = req.body;
+    const parsedId = isNaN(Number(id)) ? null : parseInt(id, 10);
+    const { purchaseDate, supplier, items, notes, receiptImage } = req.body;
     const currentUser = req.user;
 
-    const oldPurchase = await prisma.purchase.findUnique({
-      where: { id: pId },
+    const oldPurchase = await prisma.purchase.findFirst({
+      where: {
+        OR: [
+          ...(parsedId ? [{ id: parsedId }] : []),
+          { purchaseCode: id },
+        ],
+      },
       include: { items: true, createdBy: true },
     });
 
@@ -243,11 +287,13 @@ export async function updatePurchase(req, res) {
       return res.status(404).json({ success: false, message: 'Transaksi pembelian tidak ditemukan.' });
     }
 
-    // Role check: Tim Dapur hanya boleh mengedit buatannya sendiri
-    if (currentUser.role === 'kitchen' && oldPurchase.createdById !== currentUser.id) {
+    const pId = oldPurchase.id;
+
+    // Role check: Tim Dapur berwenang mengedit transaksi milik Tim Dapur
+    if (currentUser.role === 'kitchen' && oldPurchase.createdBy?.role !== 'kitchen') {
       return res.status(403).json({
         success: false,
-        message: 'Tim Dapur hanya berwenang mengedit transaksi pembelian yang dibuatnya sendiri.',
+        message: 'Tim Dapur hanya berwenang mengedit transaksi pembelian milik Tim Dapur.',
       });
     }
 
@@ -256,47 +302,15 @@ export async function updatePurchase(req, res) {
     }
     const trimmedSupplier = (supplier || '').trim();
     if (!trimmedSupplier) {
-      return res.status(400).json({ success: false, message: 'Nama supplier wajib diisi.' });
+      return res.status(400).json({ success: false, message: 'Nama toko wajib diisi.' });
     }
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ success: false, message: 'Item pembelian tidak boleh kosong.' });
     }
 
-    const ingredientIds = items.map((i) => i.ingredientId);
-    if (new Set(ingredientIds).size !== ingredientIds.length) {
-      return res.status(400).json({
-        success: false,
-        message: 'Terdapat bahan duplikat dalam transaksi.',
-      });
-    }
-
-    const ingredients = await prisma.ingredient.findMany({
-      where: { id: { in: ingredientIds } },
-    });
-    const ingMap = new Map(ingredients.map((ing) => [ing.id, ing]));
-
-    const validatedItems = [];
-    let grandTotal = 0;
-
-    for (const item of items) {
-      const ing = ingMap.get(item.ingredientId);
-      if (!ing) {
-        return res.status(400).json({
-          success: false,
-          message: `Bahan dengan ID "${item.ingredientId}" tidak valid.`,
-        });
-      }
-      const qty = parseFloat(item.qty);
-      const unitPrice = parseInt(item.unitPrice, 10);
-      const subtotal = Math.round(qty * unitPrice);
-      grandTotal += subtotal;
-
-      validatedItems.push({
-        ingredientId: ing.id,
-        qty,
-        unitPrice,
-        subtotal,
-      });
+    const { error: itemError, validatedItems, grandTotal } = await validateAndBuildPurchaseItems(items);
+    if (itemError) {
+      return res.status(400).json({ success: false, message: itemError });
     }
 
     // Perbarui transaksi & daftar item secara atomik
@@ -314,9 +328,13 @@ export async function updatePurchase(req, res) {
           supplier: trimmedSupplier,
           total: grandTotal,
           notes: (notes || '').trim(),
+          ...(receiptImage !== undefined
+            ? { receiptImage: receiptImage ? String(receiptImage).trim() : null }
+            : {}),
           items: {
             create: validatedItems.map((item) => ({
               ingredientId: item.ingredientId,
+              ingredientName: item.ingredientName,
               qty: item.qty,
               unitPrice: item.unitPrice,
               subtotal: item.subtotal,
@@ -375,23 +393,26 @@ export async function getPurchaseSummary(req, res) {
 
     purchases.forEach((p) => {
       (p.items || []).forEach((item) => {
-        const cat = item.ingredient.category || 'Lainnya';
+        const cat = item.ingredient?.category || 'Lainnya';
         if (!byCategory[cat]) byCategory[cat] = { amount: 0, count: 0 };
         byCategory[cat].amount += item.subtotal;
         byCategory[cat].count += item.qty;
 
-        if (!byIngredient[item.ingredientId]) {
-          byIngredient[item.ingredientId] = {
-            id: item.ingredientId,
-            name: item.ingredient.name,
+        const ingKey = item.ingredientId
+          ? `id-${item.ingredientId}`
+          : `name-${(item.ingredientName || '').trim().toLowerCase()}`;
+        if (!byIngredient[ingKey]) {
+          byIngredient[ingKey] = {
+            id: item.ingredientId || ingKey,
+            name: item.ingredientName || item.ingredient?.name || 'Bahan',
             category: cat,
-            unit: item.ingredient.unit,
+            unit: item.ingredient?.unit || 'item',
             qty: 0,
             amount: 0,
           };
         }
-        byIngredient[item.ingredientId].qty += item.qty;
-        byIngredient[item.ingredientId].amount += item.subtotal;
+        byIngredient[ingKey].qty += item.qty;
+        byIngredient[ingKey].amount += item.subtotal;
       });
     });
 
