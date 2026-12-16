@@ -39,7 +39,7 @@ export async function getIngredients(filter = {}) {
     const params = new URLSearchParams();
     if (filter.q) params.set('q', filter.q);
     if (filter.category && filter.category !== 'all') params.set('category', filter.category);
-    if (filter.lowStockOnly) params.set('lowStockOnly', 'true');
+    if (filter.status && filter.status !== 'all') params.set('status', filter.status);
 
     const res = await fetch(`${API_BASE}/ingredients?${params.toString()}`, {
       headers: { ...authHelper.getAuthHeaders() },
@@ -108,15 +108,19 @@ export async function updateIngredient(id, { name, category, unit, minStock }) {
   return data.data;
 }
 
-export async function deleteIngredient(id) {
-  const res = await fetch(`${API_BASE}/ingredients/${id}`, {
-    method: 'DELETE',
-    headers: { ...authHelper.getAuthHeaders() },
+export async function toggleIngredientStatus(id, isActive) {
+  const res = await fetch(`${API_BASE}/ingredients/${id}/status`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHelper.getAuthHeaders(),
+    },
+    body: JSON.stringify({ isActive }),
   });
 
   const data = await res.json();
   if (!res.ok || !data.success) {
-    throw new Error(data.message || 'Gagal menghapus bahan baku.');
+    throw new Error(data.message || 'Gagal mengubah status bahan baku.');
   }
 
   return data;

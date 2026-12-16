@@ -472,16 +472,24 @@ export default function PurchaseFormModal({
                             required
                           >
                             <option value="">-- Pilih Bahan --</option>
-                            {availableIngredients.map((ing) => {
-                              const ingKey = String(ing.id);
-                              // Cegah duplikasi: disable pilihan jika sudah dipilih di baris lain
-                              const isTaken = selectedIngIds.has(ingKey) && ingKey !== String(row.ingredientId);
-                              return (
-                                <option key={ing.id} value={ingKey} disabled={isTaken}>
-                                  {ing.name} ({ing.unit}) {isTaken ? '— (Sudah dipilih)' : ''}
-                                </option>
-                              );
-                            })}
+                            {availableIngredients
+                              .filter(
+                                (ing) =>
+                                  ing.isActive !== false || String(ing.id) === String(row.ingredientId)
+                              )
+                              .map((ing) => {
+                                const ingKey = String(ing.id);
+                                const isInactive = ing.isActive === false;
+                                // Cegah duplikasi: disable pilihan jika sudah dipilih di baris lain
+                                const isTaken = selectedIngIds.has(ingKey) && ingKey !== String(row.ingredientId);
+                                return (
+                                  <option key={ing.id} value={ingKey} disabled={isTaken}>
+                                    {ing.name} ({ing.unit})
+                                    {isInactive ? ' — (Nonaktif)' : ''}
+                                    {isTaken ? ' — (Sudah dipilih)' : ''}
+                                  </option>
+                                );
+                              })}
                           </select>
                         </div>
 

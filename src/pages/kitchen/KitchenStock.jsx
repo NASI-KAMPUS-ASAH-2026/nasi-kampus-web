@@ -235,33 +235,48 @@ export default function KitchenStock({ defaultTab = 'stock' }) {
                       <th>Nama Bahan</th>
                       <th>Kategori</th>
                       <th style={{ textAlign: 'center', width: 110 }}>Satuan</th>
+                      <th style={{ textAlign: 'center', width: 120 }}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {ingList.map((ing) => (
-                      <tr key={ing.id}>
-                        <td>
-                          <span style={{ fontSize: '0.86rem', fontFamily: 'monospace', color: 'var(--color-text-muted)', fontWeight: 600 }}>
-                            {ing.code || ing.id}
-                          </span>
-                        </td>
-                        <td>
-                          <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
-                            {ing.name}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="badge badge--neutral" style={{ fontSize: '0.82rem', padding: '3px 10px', fontWeight: 500 }}>
-                            {ing.category}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>
-                            {ing.unit}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {ingList.map((ing) => {
+                      const isActive = ing.isActive !== false;
+                      return (
+                        <tr key={ing.id} style={!isActive ? { opacity: 0.65 } : undefined}>
+                          <td>
+                            <span style={{ fontSize: '0.86rem', fontFamily: 'monospace', color: 'var(--color-text-muted)', fontWeight: 600 }}>
+                              {ing.code || ing.id}
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
+                              {ing.name}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="badge badge--neutral" style={{ fontSize: '0.82rem', padding: '3px 10px', fontWeight: 500 }}>
+                              {ing.category}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <span style={{ fontSize: '0.88rem', fontWeight: 500 }}>
+                              {ing.unit}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            {isActive ? (
+                              <span className="badge badge--success" style={{ fontSize: '0.8rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
+                                <Icon name="check" size={12} /> Aktif
+                              </span>
+                            ) : (
+                              <span className="badge badge--neutral" style={{ fontSize: '0.8rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
+                                <Icon name="eyeOff" size={12} /> Nonaktif
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

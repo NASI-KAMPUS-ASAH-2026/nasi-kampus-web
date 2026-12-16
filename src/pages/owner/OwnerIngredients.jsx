@@ -6,7 +6,7 @@ import { useAsync } from '../../hooks/useAsync';
 import {
   getIngredients,
   getPurchases,
-  deleteIngredient,
+  toggleIngredientStatus,
   INGREDIENT_CATEGORIES,
 } from '../../services/api';
 import { formatDateShort, rupiah } from '../../utils/format';
@@ -19,13 +19,13 @@ export default function OwnerIngredients() {
 
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(1);
 
-  // Modal State
+  // Modal & Status Toggle State
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingIngredient, setEditingIngredient] = useState(null);
-  const [deletingIngredient, setDeletingIngredient] = useState(null);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
 
   const { data, loading, error, reload } = useAsync(
     () => getIngredients({ q, category }),
@@ -72,7 +72,14 @@ export default function OwnerIngredients() {
     return map;
   }, [purchasesData]);
 
-  const list = data || [];
+  const allIngredients = data || [];
+  const list = useMemo(() => {
+    if (statusFilter === 'all') return allIngredients;
+    return allIngredients.filter((i) =>
+      statusFilter === 'active' ? i.isActive !== false : i.isActive === false
+    );
+  }, [allIngredients, statusFilter]);
+
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const paged = useMemo(
@@ -80,13 +87,13 @@ export default function OwnerIngredients() {
     [list, safePage]
   );
 
-  // Hitung metrik ringkas katalog bahan (tanpa manajemen stok dapur)
+  // Hitung metrik ringkas katalog bahan (aktif vs nonaktif)
   const metrics = useMemo(() => {
-    const total = list.length;
-    const activeCategories = new Set(list.map((i) => i.category).filter(Boolean)).size;
-    const purchasedCount = list.filter((i) => latestPurchaseByIng.has(String(i.id))).length;
-    return { total, activeCategories, purchasedCount };
-  }, [list, latestPurchaseByIng]);
+    const total = allIngredients.length;
+    const active = allIngredients.filter((i) => i.isActive !== false).length;
+    const inactive = total - active;
+    return { total, active, inactive };
+  }, [allIngredients]);
 
   const handleOpenAdd = () => {
     setEditingIngredient(null);
@@ -98,29 +105,35 @@ export default function OwnerIngredients() {
     setIsFormOpen(true);
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deletingIngredient) return;
-    setDeleteLoading(true);
+  const handleToggleStatus = async (ing) => {
+    const nextActive = ing.isActive === false;
+    setTogglingId(ing.id);
     try {
-      await deleteIngredient(deletingIngredient.id);
-      show(`Bahan "${deletingIngredient.name}" berhasil dihapus.`, { tone: 'success' });
-      setDeletingIngredient(null);
+      const res = await toggleIngredientStatus(ing.id, nextActive);
+      show(
+        res.message ||
+          (nextActive
+            ? `Bahan "${ing.name}" berhasil diaktifkan.`
+            : `Bahan "${ing.name}" berhasil dinonaktifkan.`),
+        { tone: 'success' }
+      );
+      window.dispatchEvent(new CustomEvent('nk_stock_updated'));
       reload();
     } catch (err) {
-      show(err?.message || 'Gagal menghapus bahan.', { tone: 'error' });
-      setDeletingIngredient(null);
+      show(err?.message || 'Gagal mengubah status bahan.', { tone: 'error' });
     } finally {
-      setDeleteLoading(false);
+      setTogglingId(null);
     }
   };
 
   const resetFilters = () => {
     setQ('');
     setCategory('all');
+    setStatusFilter('all');
     setPage(1);
   };
 
-  const hasFilter = q.trim() || category !== 'all';
+  const hasFilter = q.trim() || category !== 'all' || statusFilter !== 'all';
 
   return (
     <div className="owner-page">
@@ -129,7 +142,7 @@ export default function OwnerIngredients() {
         <div>
           <h1>Master Bahan Baku</h1>
           <p className="muted">
-            Kelola katalog nama bahan baku, kategori, dan satuan standar sebagai acuan pencatatan pembelian.
+            Kelola katalog nama bahan baku, kategori, satuan standar, serta status aktif sebagai acuan pencatatan pembelian.
           </p>
         </div>
         <div>
@@ -152,20 +165,20 @@ export default function OwnerIngredients() {
 
         <article className="kpi-card">
           <div className="kpi-top">
-            <span>Kategori Aktif</span>
-            <span className="kpi-ic kpi-ic--orange"><Icon name="grid" size={18} /></span>
+            <span>Bahan Aktif</span>
+            <span className="kpi-ic kpi-ic--ok"><Icon name="check" size={18} /></span>
           </div>
-          <strong className="kpi-val">{metrics.activeCategories}</strong>
-          <span className="kpi-sub">Pengelompokan bahan baku</span>
+          <strong className="kpi-val">{metrics.active}</strong>
+          <span className="kpi-sub">Tersedia di pilihan pembelian</span>
         </article>
 
         <article className="kpi-card">
           <div className="kpi-top">
-            <span>Memiliki Riwayat Beli</span>
-            <span className="kpi-ic kpi-ic--ok"><Icon name="receipt" size={18} /></span>
+            <span>Bahan Nonaktif</span>
+            <span className="kpi-ic kpi-ic--orange"><Icon name="eyeOff" size={18} /></span>
           </div>
-          <strong className="kpi-val">{metrics.purchasedCount}</strong>
-          <span className="kpi-sub">Sudah pernah dicatat di pembelian</span>
+          <strong className="kpi-val">{metrics.inactive}</strong>
+          <span className="kpi-sub">Disembunyikan tanpa hapus riwayat</span>
         </article>
       </section>
 
@@ -213,6 +226,23 @@ export default function OwnerIngredients() {
             </span>
           </div>
 
+          {/* Dropdown Status Aktif / Nonaktif */}
+          <div className="filter-select-wrap" style={{ minWidth: 170 }}>
+            <select
+              className="filter-select"
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+              aria-label="Pilih status aktif bahan"
+            >
+              <option value="all">Semua Status</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+            <span className="filter-select-icon" aria-hidden="true">
+              <Icon name="chevronDown" size={16} />
+            </span>
+          </div>
+
           {hasFilter && (
             <button type="button" className="btn btn-outline btn-sm" onClick={resetFilters}>
               Atur Ulang Filter
@@ -247,20 +277,23 @@ export default function OwnerIngredients() {
             <table className="owner-table">
               <thead>
                 <tr>
-                  <th style={{ width: 105 }}>Kode</th>
+                  <th style={{ width: 100 }}>Kode</th>
                   <th>Nama Bahan</th>
                   <th>Kategori</th>
-                  <th style={{ textAlign: 'center', width: 95 }}>Satuan</th>
-                  <th style={{ textAlign: 'right', width: 170 }}>Harga Beli Terakhir</th>
-                  <th style={{ textAlign: 'center', width: 145 }}>Terakhir Dibeli</th>
-                  <th style={{ textAlign: 'center', width: 150 }}>Aksi</th>
+                  <th style={{ textAlign: 'center', width: 90 }}>Satuan</th>
+                  <th style={{ textAlign: 'right', width: 165 }}>Harga Beli Terakhir</th>
+                  <th style={{ textAlign: 'center', width: 135 }}>Terakhir Dibeli</th>
+                  <th style={{ textAlign: 'center', width: 115 }}>Status</th>
+                  <th style={{ textAlign: 'center', width: 185 }}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {paged.map((ing) => {
                   const lastTx = latestPurchaseByIng.get(String(ing.id));
+                  const isActive = ing.isActive !== false;
+                  const isToggling = togglingId === ing.id;
                   return (
-                    <tr key={ing.id}>
+                    <tr key={ing.id} style={!isActive ? { opacity: 0.68 } : undefined}>
                       <td>
                         <span style={{ fontSize: '0.86rem', fontFamily: 'monospace', color: 'var(--color-text-muted)', fontWeight: 600 }}>
                           {ing.code || ing.id}
@@ -296,6 +329,17 @@ export default function OwnerIngredients() {
                         </span>
                       </td>
                       <td style={{ textAlign: 'center' }}>
+                        {isActive ? (
+                          <span className="badge badge--success" style={{ fontSize: '0.8rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
+                            <Icon name="check" size={12} /> Aktif
+                          </span>
+                        ) : (
+                          <span className="badge badge--neutral" style={{ fontSize: '0.8rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
+                            <Icon name="eyeOff" size={12} /> Nonaktif
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', gap: 6 }}>
                           <button
                             type="button"
@@ -310,12 +354,19 @@ export default function OwnerIngredients() {
                           <button
                             type="button"
                             className="btn btn-outline btn-xs"
-                            style={{ color: 'var(--color-error)', borderColor: 'rgba(239, 68, 68, 0.3)', gap: 4, fontSize: '0.82rem' }}
-                            onClick={() => setDeletingIngredient(ing)}
-                            title="Hapus bahan"
-                            aria-label={`Hapus ${ing.name}`}
+                            style={{
+                              gap: 4,
+                              fontSize: '0.82rem',
+                              color: isActive ? 'var(--color-warning)' : 'var(--color-success)',
+                              borderColor: isActive ? 'rgba(217, 119, 6, 0.35)' : 'rgba(22, 163, 74, 0.38)',
+                            }}
+                            disabled={isToggling}
+                            onClick={() => handleToggleStatus(ing)}
+                            title={isActive ? 'Nonaktifkan bahan dari pilihan pembelian' : 'Aktifkan kembali bahan ini'}
+                            aria-label={isActive ? `Nonaktifkan ${ing.name}` : `Aktifkan ${ing.name}`}
                           >
-                            <Icon name="trash" size={13} /> Hapus
+                            <Icon name={isToggling ? 'loader' : isActive ? 'eyeOff' : 'check'} size={13} />
+                            {isToggling ? 'Menyimpan...' : isActive ? 'Nonaktifkan' : 'Aktifkan'}
                           </button>
                         </div>
                       </td>
@@ -372,71 +423,6 @@ export default function OwnerIngredients() {
         ingredient={editingIngredient}
         onSuccess={reload}
       />
-
-      {/* Dialog Konfirmasi Hapus Bahan */}
-      {deletingIngredient && (
-        <div className="kitchen-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="del-modal-title">
-          <div className="kitchen-modal" style={{ maxWidth: 460 }}>
-            <header className="kitchen-modal-head">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="kpi-ic kpi-ic--red" style={{ width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8 }}>
-                  <Icon name="alert" size={17} />
-                </span>
-                <h2 id="del-modal-title">Hapus Bahan dari Master</h2>
-              </div>
-              <button type="button" className="owner-close-btn" onClick={() => setDeletingIngredient(null)}>
-                <Icon name="close" size={20} />
-              </button>
-            </header>
-
-            <div className="kitchen-modal-body" style={{ gap: 12 }}>
-              <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.5 }}>
-                Apakah Anda yakin ingin menghapus bahan <strong>"{deletingIngredient.name}"</strong>?
-              </p>
-              <div
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: 8,
-                  background: 'var(--color-surface-subtle)',
-                  border: '1px solid var(--color-border)',
-                  fontSize: '0.84rem',
-                  color: 'var(--color-text-muted)',
-                }}
-              >
-                <strong>Catatan Keamanan:</strong> Bahan yang telah digunakan dalam transaksi pembelian tidak akan dapat dihapus untuk melindungi integritas riwayat keuangan.
-              </div>
-            </div>
-
-            <footer className="kitchen-modal-foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setDeletingIngredient(null)}
-                disabled={deleteLoading}
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ background: 'var(--color-error)', borderColor: 'var(--color-error)' }}
-                onClick={handleConfirmDelete}
-                disabled={deleteLoading}
-              >
-                {deleteLoading ? (
-                  <>
-                    <Icon name="loader" size={16} /> Menghapus...
-                  </>
-                ) : (
-                  <>
-                    <Icon name="trash" size={16} /> Ya, Hapus Bahan
-                  </>
-                )}
-              </button>
-            </footer>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -119,7 +119,7 @@ export default function Home() {
 
   return (
     <>
-      {/* ==================== 1. HERO + TENTANG KAMI TERINTEGRASI (Cahaya Merah Studio & Aroma Hangat Minimalis) ==================== */}
+      {/* ==================== 1. HERO SPLIT EDITORIAL (Minimalis, Terstruktur & Siap Pesan) ==================== */}
       <section className="hero hero--editorial" id="tentang-kami" aria-labelledby="hero-title">
         <div className="hero-glow-stage" aria-hidden="true">
           <span className="hero-orb hero-orb--crimson" />
@@ -128,17 +128,21 @@ export default function Home() {
 
         <div className="container hero-editorial-in">
           <header className="hero-editorial-header hero-enter" style={{ '--d': '60ms' }}>
+            <span className="hero-eyebrow-kicker">
+              Nasi Kotak &amp; Snack Box · Samarinda
+            </span>
             <h1 id="hero-title" className="hero-editorial-title">
-              <span className="hero-editorial-sub">Nikmati Sajian</span>
-              <span className="hero-editorial-main">Nasi Kampus</span>
+              <span className="hero-editorial-main">
+                Nasi <em>Kampus</em>
+              </span>
             </h1>
             <p className="hero-editorial-lead">
-              Nasi Kotak &amp; Snack Box · Hangat &amp; Higienis
+              Sajian hangat &amp; higienis untuk kegiatan kampus, kantor, dan acara keluarga.
             </p>
           </header>
 
-          <div className="hero-editorial-stage">
-            <div className="hero-centerpiece hero-enter" style={{ '--d': '180ms' }}>
+          <div className="hero-visual-col hero-enter" style={{ '--d': '140ms' }}>
+            <div className="hero-centerpiece">
               <div className="hero-steam" aria-hidden="true">
                 <span className="hero-steam-wisp hero-steam-wisp--1" />
                 <span className="hero-steam-wisp hero-steam-wisp--2" />
@@ -152,36 +156,27 @@ export default function Home() {
                 height="486"
                 fetchPriority="high"
               />
-              <Link className="hero-cta-creative" to="/menu">
-                <span className="hero-cta-text">Jelajahi Menu</span>
-                <span className="hero-cta-badge" aria-hidden="true">
-                  <Icon name="arrowUpRight" size={16} />
-                </span>
-              </Link>
             </div>
 
-            <aside className="hero-side hero-side--left hero-enter" style={{ '--d': '280ms' }} aria-label="Berdiri sejak 2020 di Samarinda">
-              <div className="hero-typo-mark">
-                <span className="hero-typo-kicker">Berdiri Sejak</span>
-                <span className="hero-typo-big">2020</span>
-                <span className="hero-typo-meta">
-                  <em>Samarinda</em> · Kaltim
-                </span>
-              </div>
-            </aside>
+            <div className="hero-hours-pill" aria-label="Buka setiap hari pukul 07.00 sampai 17.00 WITA">
+              <span className="hero-hours-status">
+                <span className="hero-hours-dot" aria-hidden="true" />
+                <span>Buka Setiap Hari</span>
+              </span>
+              <span className="hero-hours-time">
+                <Icon name="clock" size={14} />
+                <span>07.00 – 17.00 WITA</span>
+              </span>
+            </div>
+          </div>
 
-            <aside className="hero-side hero-side--right hero-enter" style={{ '--d': '280ms' }} aria-label="Jam operasional 07.00 sampai 17.00 WITA setiap hari">
-              <div className="hero-typo-mark">
-                <span className="hero-typo-kicker">Jam Operasional</span>
-                <span className="hero-typo-big">
-                  07<span className="hero-typo-dash">–</span>17
-                  <sup className="hero-typo-unit">WITA</sup>
-                </span>
-                <span className="hero-typo-meta">
-                  <em>Buka</em> · Setiap Hari
-                </span>
-              </div>
-            </aside>
+          <div className="hero-cta-wrap hero-enter" style={{ '--d': '220ms' }}>
+            <Link className="hero-cta-creative" to="/menu">
+              <span className="hero-cta-text">Pesan Sekarang</span>
+              <span className="hero-cta-badge" aria-hidden="true">
+                <Icon name="arrowUpRight" size={16} />
+              </span>
+            </Link>
           </div>
         </div>
       </section>

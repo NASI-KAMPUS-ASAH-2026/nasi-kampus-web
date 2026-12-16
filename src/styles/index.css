@@ -8552,7 +8552,7 @@ code, pre {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  padding-block: calc(var(--nav-h) + 16px) 72px;
+  padding-block: calc(var(--nav-h) + 20px) 52px;
   background: #1C0B09;
   text-align: center;
   border-bottom: 0;
@@ -8563,7 +8563,7 @@ code, pre {
   background: #FAF6F0;
 }
 
-/* Sorotan cahaya merah studio terpusat + orb hangat yang bergerak lembut (compositor-only) */
+/* Sorotan cahaya merah studio lembut tanpa batas kotak */
 .hero-glow-stage {
   position: absolute;
   inset: 0;
@@ -8572,16 +8572,16 @@ code, pre {
   z-index: 0;
   background:
     radial-gradient(
-      circle 260px at 50% 58% var(--in-oklab),
+      circle 240px at 50% 48% var(--in-oklab),
       rgba(249, 115, 22, 0.22) 0%,
       rgba(220, 38, 38, 0.16) 44%,
       transparent 76%
     ),
     radial-gradient(
-      ellipse 56% 52% at 50% 56% var(--in-oklab),
-      rgba(185, 28, 28, 0.56) 0%,
-      rgba(143, 23, 23, 0.28) 42%,
-      rgba(69, 10, 10, 0.08) 70%,
+      ellipse 56% 52% at 50% 48% var(--in-oklab),
+      rgba(185, 28, 28, 0.52) 0%,
+      rgba(143, 23, 23, 0.24) 44%,
+      rgba(69, 10, 10, 0.06) 72%,
       transparent 100%
     );
 }
@@ -8589,15 +8589,15 @@ code, pre {
 [data-theme="light"] .hero-glow-stage {
   background:
     radial-gradient(
-      circle 260px at 50% 58% var(--in-oklab),
-      rgba(249, 115, 22, 0.18) 0%,
-      rgba(220, 38, 38, 0.11) 46%,
+      circle 240px at 50% 48% var(--in-oklab),
+      rgba(249, 115, 22, 0.16) 0%,
+      rgba(220, 38, 38, 0.1) 46%,
       transparent 76%
     ),
     radial-gradient(
-      ellipse 54% 48% at 50% 56% var(--in-oklab),
-      rgba(185, 28, 28, 0.18) 0%,
-      rgba(185, 28, 28, 0.06) 50%,
+      ellipse 54% 48% at 50% 48% var(--in-oklab),
+      rgba(185, 28, 28, 0.16) 0%,
+      rgba(185, 28, 28, 0.05) 52%,
       transparent 100%
     );
 }
@@ -8733,63 +8733,244 @@ code, pre {
 }
 
 @media (min-width: 900px) {
+  .hero-glow-stage {
+    background:
+      radial-gradient(
+        circle 280px at 26% 47% var(--in-oklab),
+        rgba(249, 115, 22, 0.22) 0%,
+        rgba(220, 38, 38, 0.16) 44%,
+        transparent 76%
+      ),
+      radial-gradient(
+        ellipse 48% 58% at 26% 47% var(--in-oklab),
+        rgba(185, 28, 28, 0.52) 0%,
+        rgba(143, 23, 23, 0.24) 44%,
+        rgba(69, 10, 10, 0.06) 72%,
+        transparent 100%
+      );
+  }
+  [data-theme="light"] .hero-glow-stage {
+    background:
+      radial-gradient(
+        circle 280px at 26% 47% var(--in-oklab),
+        rgba(249, 115, 22, 0.17) 0%,
+        rgba(220, 38, 38, 0.1) 46%,
+        transparent 76%
+      ),
+      radial-gradient(
+        ellipse 48% 54% at 26% 47% var(--in-oklab),
+        rgba(185, 28, 28, 0.16) 0%,
+        rgba(185, 28, 28, 0.05) 52%,
+        transparent 100%
+      );
+  }
+  .hero-orb {
+    left: 26%;
+    top: 47%;
+  }
   .hero--editorial {
-    padding-block: calc(var(--nav-h) + 28px) 68px;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    padding-block: calc(var(--nav-h) + 28px) 48px;
   }
 }
 
 .hero-editorial-in {
   position: relative;
   z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "copy"
+    "visual"
+    "cta";
+  justify-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+@media (min-width: 900px) {
+  .hero-editorial-in {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.85fr) minmax(0, 1fr);
+    grid-template-areas:
+      "visual copy"
+      "visual cta";
+    column-gap: clamp(48px, 6.5vw, 96px);
+    row-gap: 26px;
+    align-items: center;
+    justify-items: center;
+    text-align: center;
+  }
 }
 
 .hero-editorial-header {
+  grid-area: copy;
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 640px;
-  margin: 0 auto 12px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  .hero-editorial-header {
+    align-items: center;
+    align-self: end;
+    text-align: center;
+    margin: 0 auto;
+  }
+}
+
+.hero-eyebrow-kicker {
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: rgba(253, 186, 116, 0.86);
+  margin-bottom: 10px;
+}
+
+[data-theme="light"] .hero-eyebrow-kicker {
+  color: #8F4F38;
+}
+
+.hero-visual-col {
+  grid-area: visual;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-self: center;
+  width: 100%;
+  min-inline-size: 0;
+}
+
+.hero-cta-wrap {
+  grid-area: cta;
+  display: flex;
+  justify-self: center;
+}
+
+@media (min-width: 900px) {
+  .hero-cta-wrap {
+    justify-self: center;
+    align-self: start;
+  }
+}
+
+/* Kapsul Jam Operasional Modern di Bawah Foto Sajian */
+.hero-hours-pill {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 5px 14px 5px 6px;
+  margin-top: 14px;
+  margin-bottom: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(35, 16, 13, 0.78);
+  border: 1px solid rgba(253, 186, 116, 0.22);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="light"] .hero-hours-pill {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(185, 28, 28, 0.14);
+  box-shadow: 0 6px 18px -6px rgba(33, 22, 20, 0.1);
+}
+
+.hero-hours-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(34, 197, 94, 0.16);
+  color: #86EFAC;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+[data-theme="light"] .hero-hours-status {
+  background: rgba(22, 163, 74, 0.11);
+  color: #166534;
+}
+
+.hero-hours-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22C55E;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+  flex-shrink: 0;
+}
+
+.hero-hours-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
+  color: rgba(255, 247, 237, 0.92);
+}
+
+.hero-hours-time svg {
+  color: #FDBA74;
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .hero-hours-time {
+  color: #3D2B27;
+}
+
+[data-theme="light"] .hero-hours-time svg {
+  color: var(--color-primary);
 }
 
 .hero-editorial-title {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   color: #FFF7ED;
-  line-height: 1.03;
-}
-
-.hero-editorial-sub {
-  font-family: var(--font-sans);
-  font-weight: 500;
-  font-size: clamp(1.15rem, 2.1vw, 1.75rem);
-  color: rgba(255, 247, 237, 0.88);
-  letter-spacing: 0.01em;
-  margin-bottom: 4px;
+  line-height: 1.02;
 }
 
 .hero-editorial-main {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2.55rem, 6vw, 4.65rem);
+  font-size: clamp(2.7rem, 1.65rem + 3.5vw, 4.7rem);
   color: #FFFFFF;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
-[data-theme="light"] .hero-editorial-sub {
-  color: #76635F;
+.hero-editorial-main em {
+  font-style: normal;
+  color: #F87171;
 }
 
 [data-theme="light"] .hero-editorial-main {
   color: #211614;
 }
 
+[data-theme="light"] .hero-editorial-main em {
+  color: var(--color-primary);
+}
+
 .hero-editorial-lead {
-  font-size: clamp(0.88rem, 1.15vw, 0.98rem);
-  line-height: 1.45;
-  letter-spacing: 0.015em;
-  color: rgba(255, 247, 237, 0.82);
+  font-size: clamp(0.92rem, 0.86rem + 0.32vw, 1.08rem);
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: rgba(255, 247, 237, 0.84);
   max-width: 42ch;
   margin: 0 auto;
   font-weight: 500;
@@ -8800,33 +8981,12 @@ code, pre {
   color: #5C4B47;
 }
 
-.hero-editorial-stage {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas:
-    "center center"
-    "left right";
-  align-items: center;
-  gap: 24px 16px;
-  margin-top: 8px;
-}
-
-@media (min-width: 900px) {
-  .hero-editorial-stage {
-    grid-template-columns: minmax(200px, 1fr) minmax(340px, 460px) minmax(200px, 1fr);
-    grid-template-areas: "left center right";
-    align-items: center;
-    gap: 28px;
-    margin-top: 6px;
-  }
-}
-
 .hero-centerpiece {
-  grid-area: center;
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   min-inline-size: 0;
 }
 
@@ -8917,7 +9077,7 @@ code, pre {
   position: relative;
   z-index: 1;
   display: block;
-  width: min(100%, 460px);
+  width: min(100%, 520px);
   height: auto;
   aspect-ratio: 760 / 486;
   object-fit: contain;
@@ -8932,45 +9092,68 @@ code, pre {
     drop-shadow(0 24px 36px rgba(33, 22, 20, 0.18));
 }
 
-/* Tombol CTA Jelajahi Menu — Transparan Minimalis, Berwarna Saat Hover */
+/* Tombol CTA Pesan Sekarang — Menonjol, Modern & Minimalis */
 .hero-cta-creative {
   position: relative;
   z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-  padding: 11px 24px;
+  gap: 12px;
+  min-height: 50px;
+  margin-top: 0;
+  padding: 12px 20px 12px 28px;
   border-radius: var(--radius-pill);
-  background: transparent;
-  color: #FFF7ED;
-  font-size: 0.88rem;
-  font-weight: 600;
+  background: linear-gradient(135deg, #DC2626 0%, var(--color-primary) 58%, var(--color-primary-dark) 100%);
+  color: #FFFFFF;
+  font-size: 0.96rem;
+  font-weight: 700;
   letter-spacing: 0.02em;
-  border: 1.5px solid rgba(255, 247, 237, 0.38);
-  box-shadow: none;
-  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.18s ease, box-shadow 0.22s ease;
+  border: 1px solid rgba(255, 247, 237, 0.24);
+  box-shadow:
+    0 14px 30px -8px rgba(185, 28, 28, 0.56),
+    0 6px 14px -4px rgba(33, 22, 20, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition: background 0.22s ease, transform 0.18s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 [data-theme="light"] .hero-cta-creative {
-  color: #211614;
-  border-color: rgba(33, 22, 20, 0.42);
+  background: linear-gradient(135deg, #DC2626 0%, var(--color-primary) 62%, var(--color-primary-dark) 100%);
+  color: #FFFFFF;
+  border-color: rgba(143, 23, 23, 0.28);
+  box-shadow:
+    0 14px 30px -8px rgba(185, 28, 28, 0.44),
+    0 6px 14px -4px rgba(33, 22, 20, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 .hero-cta-creative:hover,
-.hero-cta-creative:focus-visible,
-[data-theme="light"] .hero-cta-creative:hover,
-[data-theme="light"] .hero-cta-creative:focus-visible {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+[data-theme="light"] .hero-cta-creative:hover {
+  background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
+  border-color: rgba(255, 255, 255, 0.36);
   color: #FFFFFF;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 22px -6px rgba(185, 28, 28, 0.42);
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 36px -8px rgba(220, 38, 38, 0.64),
+    0 8px 18px -4px rgba(33, 22, 20, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.hero-cta-creative:focus-visible {
+  outline: 3px solid var(--color-orange-light);
+  outline-offset: 3px;
+}
+
+[data-theme="light"] .hero-cta-creative:focus-visible {
+  outline: 3px solid var(--color-primary-dark);
+  outline-offset: 3px;
 }
 
 .hero-cta-creative:active {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(0) scale(0.975);
+  box-shadow:
+    0 8px 18px -6px rgba(185, 28, 28, 0.48),
+    0 3px 8px -2px rgba(33, 22, 20, 0.2);
 }
 
 .hero-cta-text {
@@ -8981,157 +9164,38 @@ code, pre {
 .hero-cta-badge {
   position: relative;
   z-index: 1;
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: transparent;
-  color: currentColor;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: transform 0.18s ease;
+  transition: transform 0.2s ease, background-color 0.2s ease;
 }
 
 .hero-cta-creative:hover .hero-cta-badge {
+  background: rgba(255, 255, 255, 0.28);
   transform: translate(2px, -2px);
-}
-
-/* Sisi Kiri & Kanan — Tipografi Editorial Kreatif Tanpa Border / Card / Deskripsi Panjang */
-.hero-side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  min-inline-size: 0;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-}
-
-.hero-side--left {
-  grid-area: left;
-}
-
-.hero-side--right {
-  grid-area: right;
-}
-
-@media (min-width: 900px) {
-  .hero-side--left {
-    padding-right: 12px;
-  }
-  .hero-side--right {
-    padding-left: 12px;
-  }
-}
-
-.hero-typo-mark {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.hero-typo-kicker {
-  font-family: var(--font-sans);
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.22em;
-  color: rgba(253, 186, 116, 0.78);
-}
-
-[data-theme="light"] .hero-typo-kicker {
-  color: #8F4F38;
-}
-
-.hero-typo-big {
-  font-family: var(--font-display);
-  font-size: clamp(2.45rem, 4.1vw, 3.55rem);
-  font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: #FFF7ED;
-  display: inline-flex;
-  align-items: baseline;
-}
-
-[data-theme="light"] .hero-typo-big {
-  color: #B91C1C;
-}
-
-.hero-typo-dash {
-  color: rgba(255, 247, 237, 0.85);
-  font-weight: 400;
-  padding-inline: 2px;
-}
-
-[data-theme="light"] .hero-typo-dash {
-  color: #211614;
-}
-
-.hero-typo-unit {
-  font-family: var(--font-sans);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: rgba(255, 247, 237, 0.82);
-  margin-left: 5px;
-  top: -1.1em;
-}
-
-[data-theme="light"] .hero-typo-unit {
-  color: #211614;
-}
-
-.hero-typo-meta {
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  color: rgba(255, 247, 237, 0.78);
-  margin-top: 2px;
-}
-
-.hero-typo-meta em {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 600;
-  color: #FDBA74;
-}
-
-[data-theme="light"] .hero-typo-meta {
-  color: #5E4E4A;
-}
-
-[data-theme="light"] .hero-typo-meta em {
-  color: #991B1B;
 }
 
 @media (max-width: 520px) {
   .hero-editorial-img {
-    width: min(100%, 300px);
+    width: min(100%, 315px);
   }
-  .hero-editorial-stage {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas:
-      "center center"
-      "left right";
-    gap: 22px 12px;
+  .hero-hours-pill {
+    gap: 6px 10px;
+    padding: 4px 12px 4px 5px;
+    margin-top: 12px;
   }
-  .hero-typo-big {
-    font-size: clamp(1.95rem, 7vw, 2.35rem);
+  .hero-hours-status {
+    font-size: 0.68rem;
+    padding: 3px 8px;
   }
-  .hero-typo-kicker {
-    font-size: 0.62rem;
-    letter-spacing: 0.16em;
-  }
-  .hero-typo-meta {
-    font-size: 0.73rem;
+  .hero-hours-time {
+    font-size: 0.74rem;
   }
 }
 
