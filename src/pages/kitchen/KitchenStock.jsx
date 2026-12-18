@@ -50,7 +50,8 @@ export default function KitchenStock() {
   // Metrik KPI
   const metrics = useMemo(() => {
     const totalSpentKitchen = txList.reduce((s, p) => s + (Number(p.total) || 0), 0);
-    return { totalSpentKitchen, txCount: txList.length };
+    const totalItems = txList.reduce((s, p) => s + ((p.items || []).length), 0);
+    return { totalSpentKitchen, txCount: txList.length, totalItems };
   }, [txList]);
 
   const handleOpenAddPurchase = () => {
@@ -64,12 +65,14 @@ export default function KitchenStock() {
   };
 
   return (
-    <div className="owner-page">
+    <div className="owner-page kitchen-purchases-page">
       {/* Header Halaman */}
-      <header className="kitchen-head" style={{ marginBottom: 20 }}>
-        <h1>Riwayat Pembelian Tim Dapur</h1>
-        <p>Daftar transaksi belanja bahan baku yang dicatat oleh Tim Dapur.</p>
-        <div style={{ marginTop: 8 }}>
+      <header className="owner-page-head">
+        <div>
+          <h1>Riwayat Pembelian Tim Dapur</h1>
+          <p className="muted">Daftar transaksi belanja bahan baku yang dicatat oleh Tim Dapur.</p>
+        </div>
+        <div>
           <button
             type="button"
             className="btn btn-primary"
@@ -81,24 +84,28 @@ export default function KitchenStock() {
         </div>
       </header>
 
-      {/* Kartu Metrik Ringkas */}
-      <section className="kitchen-kpi-grid" style={{ marginBottom: 20 }} aria-label="Statistik pembelian dapur">
-        <article className="kitchen-kpi-card">
-          <div className="kitchen-kpi-top">
-            <span>Belanja Bahan Tim Dapur</span>
-            <span className="kpi-ic kpi-ic--ok"><Icon name="wallet" size={18} /></span>
-          </div>
-          <strong className="kitchen-kpi-val" style={{ color: 'var(--brand-red)' }}>
+      {/* Strip Ringkasan Kompak */}
+      <section className="panel kitchen-purchase-summary" aria-label="Statistik pembelian dapur">
+        <div className="kitchen-summary-item">
+          <span className="kitchen-summary-label">Total Belanja Tim Dapur</span>
+          <strong className="kitchen-summary-val kitchen-summary-val--accent">
             {rupiah(metrics.totalSpentKitchen)}
           </strong>
-          <span className="kitchen-kpi-sub">{metrics.txCount} transaksi tercatat</span>
-        </article>
+        </div>
+        <div className="kitchen-summary-item">
+          <span className="kitchen-summary-label">Jumlah Transaksi</span>
+          <strong className="kitchen-summary-val">{metrics.txCount} transaksi</strong>
+        </div>
+        <div className="kitchen-summary-item">
+          <span className="kitchen-summary-label">Total Item Bahan</span>
+          <strong className="kitchen-summary-val">{metrics.totalItems} item</strong>
+        </div>
       </section>
 
       {/* RIWAYAT PEMBELIAN TIM DAPUR */}
-      <section aria-label="Riwayat pembelian bahan tim dapur">
+      <section className="kitchen-purchases-content" aria-label="Riwayat pembelian bahan tim dapur">
           {/* Panel Filter Pembelian */}
-          <div className="panel owner-filter-panel" style={{ marginBottom: 16 }}>
+          <div className="panel owner-filter-panel kitchen-purchase-toolbar">
             <div className="owner-filter-row">
               <div className="search">
                 <Icon name="search" size={18} />

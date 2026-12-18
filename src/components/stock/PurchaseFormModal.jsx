@@ -1,12 +1,15 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import Icon from '../Icon';
 import { useToast } from '../ui/Toast';
 import {
   createPurchase,
+  getIngredients,
   updatePurchase,
   uploadPurchaseReceipt,
 } from '../../services/api';
 import { rupiah, todayISO } from '../../utils/format';
+
+const EMPTY_ROW = { ingredientId: '', name: '', unit: '', qty: '', unitPrice: '' };
 
 export default function PurchaseFormModal({
   isOpen,
@@ -21,7 +24,9 @@ export default function PurchaseFormModal({
 
   const [purchaseDate, setPurchaseDate] = useState(todayISO());
   const [supplier, setSupplier] = useState('');
-  const [items, setItems] = useState([{ name: '', qty: '', unitPrice: '' }]);
+  const [items, setItems] = useState([{ ...EMPTY_ROW }]);
+  const [ingredients, setIngredients] = useState([]);
+  const [loadingIngredients, setLoadingIngredients] = useState(false);
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState('');
   const [receiptRemoved, setReceiptRemoved] = useState(false);
@@ -42,6 +47,23 @@ export default function PurchaseFormModal({
     return () => clearBlobUrl();
   }, []);
 
+  // Muat master bahan baku aktif dari database saat modal dibuka
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setLoadingIngredients(true);
+    getIngredients()
+      .then((list) => {
+        if (active) setIngredients(Array.isArray(list) ? list : []);
+      })
+      .finally(() => {
+        if (active) setLoadingIngredients(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
   // Inisialisasi data form saat modal dibuka
   useEffect(() => {
     clearBlobUrl();
@@ -55,23 +77,71 @@ export default function PurchaseFormModal({
       if (Array.isArray(purchase.items) && purchase.items.length > 0) {
         setItems(
           purchase.items.map((i) => ({
+            ingredientId: i.ingredientId ? String(i.ingredientId) : '',
             name: i.ingredientName || i.name || '',
+            unit: i.unit || '',
             qty: String(i.qty),
             unitPrice: String(i.unitPrice),
           }))
         );
       } else {
-        setItems([{ name: '', qty: '', unitPrice: '' }]);
+        setItems([{ ...EMPTY_ROW }]);
       }
     } else {
       setPurchaseDate(todayISO());
       setSupplier('');
       setReceiptPreview('');
-      setItems([{ name: '', qty: '', unitPrice: '' }]);
+      setItems([{ ...EMPTY_ROW }]);
     }
     setError('');
     setShowConfirm(false);
   }, [purchase, isOpen]);
+
+  // Sinkronkan ingredientId & unit untuk riwayat pembelian lama saat daftar bahan dimuat
+  useEffect(() => {
+    if (!isOpen || !ingredients.length) return;
+    setItems((prev) => {
+      let changed = false;
+      const next = prev.map((row) => {
+        if (row.ingredientId) {
+          const foundById = ingredients.find((ing) => String(ing.id) === String(row.ingredientId));
+          if (foundById && (!row.unit || row.name !== foundById.name)) {
+            changed = true;
+            return { ...row, name: foundById.name, unit: foundById.unit || '' };
+          }
+          return row;
+        }
+        if (row.name) {
+          const match = ingredients.find(
+            (ing) => ing.name.trim().toLowerCase() === row.name.trim().toLowerCase()
+          );
+          if (match) {
+            changed = true;
+            return {
+              ...row,
+              ingredientId: String(match.id),
+              name: match.name,
+              unit: match.unit || '',
+            };
+          }
+        }
+        return row;
+      });
+      return changed ? next : prev;
+    });
+  }, [isOpen, ingredients]);
+
+  const groupedActiveIngredients = useMemo(() => {
+    const groups = new Map();
+    ingredients
+      .filter((ing) => ing.isActive !== false)
+      .forEach((ing) => {
+        const cat = ing.category || 'Lainnya';
+        if (!groups.has(cat)) groups.set(cat, []);
+        groups.get(cat).push(ing);
+      });
+    return Array.from(groups.entries());
+  }, [ingredients]);
 
   if (!isOpen) return null;
 
@@ -80,8 +150,11 @@ export default function PurchaseFormModal({
       const copy = [...prev];
       const cur = { ...copy[index] };
 
-      if (field === 'name') {
-        cur.name = value;
+      if (field === 'ingredientId') {
+        const selected = ingredients.find((ing) => String(ing.id) === String(value));
+        cur.ingredientId = value;
+        cur.name = selected ? selected.name : '';
+        cur.unit = selected ? (selected.unit || '') : '';
       } else if (field === 'qty') {
         cur.qty = value;
       } else if (field === 'unitPrice') {
@@ -94,7 +167,7 @@ export default function PurchaseFormModal({
   };
 
   const handleAddItem = () => {
-    setItems((prev) => [...prev, { name: '', qty: '', unitPrice: '' }]);
+    setItems((prev) => [...prev, { ...EMPTY_ROW }]);
   };
 
   const handleRemoveItem = (index) => {
@@ -133,22 +206,21 @@ export default function PurchaseFormModal({
     }
 
     // Cek duplikasi & kelengkapan item
-    const names = [];
+    const selectedIds = [];
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
-      const trimmedName = (item.name || '').trim();
-      if (!trimmedName) {
-        setError(`Nama bahan pada baris ke-${i + 1} wajib diisi.`);
+      if (!item.ingredientId) {
+        setError(`Bahan baku pada baris ke-${i + 1} wajib dipilih.`);
         return;
       }
-      const nameKey = trimmedName.toLowerCase();
-      if (names.includes(nameKey)) {
+      const idKey = String(item.ingredientId);
+      if (selectedIds.includes(idKey)) {
         setError(
-          `Bahan "${trimmedName}" ditulis lebih dari sekali. Gabungkan jumlahnya pada satu baris.`
+          `Bahan "${item.name || `#${i + 1}`}" dipilih lebih dari sekali. Gabungkan jumlahnya pada satu baris.`
         );
         return;
       }
-      names.push(nameKey);
+      selectedIds.push(idKey);
 
       const q = Number(item.qty);
       if (isNaN(q) || q <= 0) {
@@ -217,7 +289,7 @@ export default function PurchaseFormModal({
         purchaseDate,
         supplier: supplier.trim(),
         items: items.map((i) => ({
-          ingredientName: i.name.trim(),
+          ingredientId: Number(i.ingredientId),
           qty: Number(i.qty),
           unitPrice: Number(i.unitPrice),
         })),
@@ -236,6 +308,7 @@ export default function PurchaseFormModal({
           tone: 'success',
         });
       }
+      window.dispatchEvent(new Event('nk_purchases_updated'));
       onSuccess?.();
       onClose();
     } catch (err) {
@@ -338,7 +411,7 @@ export default function PurchaseFormModal({
                   {items.map((it, idx) => (
                     <tr key={idx}>
                       <td><strong>{it.name}</strong></td>
-                      <td style={{ textAlign: 'center' }}>{it.qty}</td>
+                      <td style={{ textAlign: 'center' }}>{it.unit ? `${it.qty} ${it.unit}` : it.qty}</td>
                       <td style={{ textAlign: 'right' }}>{rupiah(it.unitPrice)}</td>
                       <td style={{ textAlign: 'right', fontWeight: 600 }}>{rupiah((Number(it.qty) || 0) * (Number(it.unitPrice) || 0))}</td>
                     </tr>
@@ -499,33 +572,63 @@ export default function PurchaseFormModal({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {items.map((row, idx) => {
                     const rowSubtotal = (Number(row.qty) || 0) * (Number(row.unitPrice) || 0);
+                    const selectedIdsOnOtherRows = new Set(
+                      items
+                        .filter((_, i) => i !== idx)
+                        .map((it) => String(it.ingredientId))
+                        .filter(Boolean)
+                    );
+                    const currentIng = row.ingredientId
+                      ? ingredients.find((ing) => String(ing.id) === String(row.ingredientId))
+                      : null;
+                    const isCurrentInactive = Boolean(currentIng && currentIng.isActive === false);
                     return (
                       <div
                         key={idx}
                         className="panel purchase-item-row"
                       >
-                        {/* 1. Nama Bahan (Manual) */}
+                        {/* 1. Pilih Bahan Baku dari Database */}
                         <div className="purchase-item-name">
                           <label className="purchase-mobile-label">Nama Bahan #{idx + 1}</label>
-                          <input
-                            type="text"
-                            className="input"
-                            style={{
-                              width: '100%',
-                              height: 38,
-                              boxSizing: 'border-box',
-                              padding: '0 12px',
-                              borderRadius: 6,
-                              border: '1px solid var(--color-border)',
-                              background: 'var(--color-surface)',
-                              color: 'inherit',
-                              fontSize: '0.86rem',
-                            }}
-                            placeholder="Contoh: Beras Premium, Daging Ayam Potong..."
-                            value={row.name}
-                            onChange={(e) => handleItemChange(idx, 'name', e.target.value)}
+                          <select
+                            className="input purchase-item-select"
+                            value={row.ingredientId}
+                            onChange={(e) => handleItemChange(idx, 'ingredientId', e.target.value)}
+                            disabled={loadingIngredients}
+                            aria-label={`Pilih bahan baris #${idx + 1}`}
                             required
-                          />
+                          >
+                            <option value="">
+                              {loadingIngredients
+                                ? 'Memuat daftar bahan...'
+                                : groupedActiveIngredients.length === 0
+                                  ? 'Belum ada bahan aktif di database'
+                                  : '-- Pilih Bahan Baku --'}
+                            </option>
+                            {groupedActiveIngredients.map(([cat, list]) => (
+                              <optgroup key={cat} label={cat}>
+                                {list.map((ing) => {
+                                  const idStr = String(ing.id);
+                                  return (
+                                    <option
+                                      key={idStr}
+                                      value={idStr}
+                                      disabled={selectedIdsOnOtherRows.has(idStr)}
+                                    >
+                                      {ing.name} ({ing.unit})
+                                    </option>
+                                  );
+                                })}
+                              </optgroup>
+                            ))}
+                            {isCurrentInactive && (
+                              <optgroup label="Bahan Nonaktif (Riwayat Lama)">
+                                <option value={String(currentIng.id)}>
+                                  {currentIng.name} ({currentIng.unit})
+                                </option>
+                              </optgroup>
+                            )}
+                          </select>
                         </div>
 
                         {/* 2. Jumlah Pembelian */}
@@ -548,7 +651,7 @@ export default function PurchaseFormModal({
                               fontSize: '0.86rem',
                               textAlign: 'center',
                             }}
-                            placeholder="Jml"
+                            placeholder={row.unit ? `Jml (${row.unit})` : 'Jml'}
                             value={row.qty}
                             onChange={(e) => handleItemChange(idx, 'qty', e.target.value)}
                             required

@@ -6,6 +6,19 @@ import { statusMeta } from '../data/orderStatus';
 
 const API_BASE = '/api';
 
+function parsePackageItems(raw) {
+  if (Array.isArray(raw)) return raw.filter(Boolean).map(String);
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter(Boolean).map(String);
+    } catch {
+      return raw.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+  }
+  return [];
+}
+
 /**
  * Helper untuk normalisasi objek order dari format backend ke format yang dibutuhkan UI frontend
  */
@@ -16,14 +29,31 @@ export function normalizeOrder(o) {
     const qty = Number(item.qty) || 1;
     const unitPrice = Number(item.unitPrice) || 0;
     const name = item.productName || item.menuName || item.name || 'Produk';
+    const relProduct = item.product || null;
+    const fallbackProduct =
+      (relProduct?.slug ? findLocalProduct(relProduct.slug) : null) ||
+      localProducts.find((p) => p.name.toLowerCase() === name.toLowerCase()) ||
+      null;
+    const packageItems = parsePackageItems(
+      item.packageItems || relProduct?.items || fallbackProduct?.items
+    );
+    const packaging =
+      item.packaging || relProduct?.packaging || fallbackProduct?.packaging || '';
+    const packageDescription =
+      item.packageDescription || relProduct?.description || fallbackProduct?.description || '';
+
     return {
       productId: item.productId || item.id,
+      productSlug: relProduct?.slug || fallbackProduct?.id || null,
       name,
       menuName: name,
-      category: item.category || 'nasi-box',
+      category: item.category || fallbackProduct?.category || 'nasi-box',
       unitPrice,
       qty,
       subtotal: Number(item.subtotal) || (qty * unitPrice),
+      packaging,
+      packageItems,
+      packageDescription,
     };
   });
 
@@ -235,9 +265,18 @@ export function getLastOrderId() {
 /* ------------------------------ Pemilik (Monitoring & Update Status) ------------------------------ */
 
 export const PERIODS = [
-  { id: '7', label: '7 hari', days: 7 },
-  { id: '30', label: '30 hari', days: 30 },
+  { id: '7', label: '7 Hari Terakhir', shortLabel: '7 Hari', days: 7 },
+  { id: '30', label: '1 Bulan Terakhir', shortLabel: '1 Bulan', days: 30 },
+  { id: '90', label: '3 Bulan Terakhir', shortLabel: '3 Bulan', days: 90 },
 ];
+
+export function periodLabel(days) {
+  return PERIODS.find((p) => p.days === Number(days))?.label || `${days} Hari Terakhir`;
+}
+
+export function periodShortLabel(days) {
+  return PERIODS.find((p) => p.days === Number(days))?.shortLabel || `${days} Hari`;
+}
 
 /** Filter pesanan dasbor pemilik: { q, status, from, to } */
 export async function getOwnerOrders(filter = {}) {
@@ -363,8 +402,12 @@ export async function getOwnerSummary(days = 7) {
       const json = await res.json();
       if (json.success && json.data) {
         const d = json.data;
+        const from = d.from || d.daily?.[0]?.date || '';
+        const to = d.to || d.daily?.[d.daily.length - 1]?.date || '';
         return {
           ...d,
+          from,
+          to,
           latest: (d.latest || []).map(normalizeOrder),
         };
       }

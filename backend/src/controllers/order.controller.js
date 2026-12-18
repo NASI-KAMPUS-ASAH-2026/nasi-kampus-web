@@ -104,7 +104,18 @@ export async function createOrder(req, res) {
         },
       },
       include: {
-        items: true,
+        items: {
+          include: {
+            product: {
+              select: {
+                slug: true,
+                packaging: true,
+                items: true,
+                description: true,
+              },
+            },
+          },
+        },
         history: {
           orderBy: { createdAt: 'desc' },
         },
@@ -148,7 +159,18 @@ export async function trackOrder(req, res) {
         OR: whereConditions,
       },
       include: {
-        items: true,
+        items: {
+          include: {
+            product: {
+              select: {
+                slug: true,
+                packaging: true,
+                items: true,
+                description: true,
+              },
+            },
+          },
+        },
         history: {
           orderBy: { createdAt: 'desc' },
         },
@@ -175,7 +197,18 @@ export async function getOrder(req, res) {
         isActive: true,
       },
       include: {
-        items: true,
+        items: {
+          include: {
+            product: {
+              select: {
+                slug: true,
+                packaging: true,
+                items: true,
+                description: true,
+              },
+            },
+          },
+        },
         history: {
           orderBy: { createdAt: 'desc' },
         },
@@ -251,7 +284,18 @@ export async function getOrders(req, res) {
       prisma.order.findMany({
         where,
         include: {
-          items: true,
+          items: {
+            include: {
+              product: {
+                select: {
+                  slug: true,
+                  packaging: true,
+                  items: true,
+                  description: true,
+                },
+              },
+            },
+          },
           history: {
             orderBy: { createdAt: 'desc' },
           },
@@ -367,7 +411,18 @@ export async function updateOrderStatus(req, res) {
         where: { id: order.id },
         data: updateData,
         include: {
-          items: true,
+          items: {
+            include: {
+              product: {
+                select: {
+                  slug: true,
+                  packaging: true,
+                  items: true,
+                  description: true,
+                },
+              },
+            },
+          },
           history: {
             orderBy: { createdAt: 'desc' },
           },

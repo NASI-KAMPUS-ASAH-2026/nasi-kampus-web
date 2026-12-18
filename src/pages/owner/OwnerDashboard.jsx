@@ -9,6 +9,7 @@ import {
   getStockSummary,
   getPurchaseSummary,
   PERIODS,
+  periodShortLabel,
 } from '../../services/api';
 import { ORDER_STATUSES } from '../../data/orderStatus';
 import { formatDateShort, formatDayMonth, number, rupiah, rupiahShort } from '../../utils/format';
@@ -52,12 +53,19 @@ export default function OwnerDashboard() {
             Ringkasan volume pesanan, nilai transaksi, katalog bahan baku, dan pengeluaran pembelian terkini.
           </p>
         </div>
-        <div className="owner-period" role="group" aria-label="Pilih rentang periode">
-          {PERIODS.map((p) => (
-            <button key={p.id} type="button" className="chip" aria-pressed={days === p.days} onClick={() => setDays(p.days)}>
-              {p.label} terakhir
-            </button>
-          ))}
+        <div className="owner-period">
+          <label htmlFor="owner-dashboard-period" className="owner-period-label">Periode</label>
+          <select
+            id="owner-dashboard-period"
+            className="owner-period-select"
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+            aria-label="Pilih rentang periode"
+          >
+            {PERIODS.map((p) => (
+              <option key={p.id} value={p.days}>{p.label}</option>
+            ))}
+          </select>
         </div>
       </header>
 
@@ -70,7 +78,7 @@ export default function OwnerDashboard() {
           <section className="kpi-grid" aria-label="Kartu indikator pesanan">
             <article className="kpi-card">
               <div className="kpi-top">
-                <span>Total Pesanan ({s.days} hari)</span>
+                <span>Total Pesanan ({periodShortLabel(s.days)})</span>
                 <span className="kpi-ic kpi-ic--red"><Icon name="receipt" size={18} /></span>
               </div>
               <strong className="kpi-val">{number(s.totalOrders)}</strong>
@@ -106,7 +114,7 @@ export default function OwnerDashboard() {
 
             <article className="kpi-card kpi-card--wide">
               <div className="kpi-top">
-                <span>Total Nilai Pesanan ({s.days} hari)</span>
+                <span>Total Nilai Pesanan ({periodShortLabel(s.days)})</span>
                 <span className="kpi-ic kpi-ic--orange"><Icon name="wallet" size={18} /></span>
               </div>
               <strong className="kpi-val">{rupiah(s.estimatedValue)}</strong>
@@ -131,7 +139,7 @@ export default function OwnerDashboard() {
 
             <article className="kpi-card">
               <div className="kpi-top">
-                <span>Total Pembelian ({s.days} hari)</span>
+                <span>Total Pembelian ({periodShortLabel(s.days)})</span>
                 <span className="kpi-ic kpi-ic--ok"><Icon name="receipt" size={18} /></span>
               </div>
               <strong className="kpi-val" style={{ color: 'var(--brand-red)' }}>
@@ -159,7 +167,7 @@ export default function OwnerDashboard() {
             <section className="panel owner-card" aria-labelledby="trend-title">
               <div className="owner-card-head">
                 <div>
-                  <h2 id="trend-title">Tren Pesanan Harian ({s.days} Hari)</h2>
+                  <h2 id="trend-title">Tren Pesanan Harian ({periodShortLabel(s.days)})</h2>
                   <p className="muted">Jumlah pesanan masuk dan estimasi nilai per tanggal dibuat.</p>
                 </div>
                 <Link to="/owner/reports" className="link-btn">Lihat laporan lengkap</Link>
@@ -327,7 +335,7 @@ function DailyBarChart({ daily }) {
   const maxVal = Math.max(1, ...daily.map((d) => d.value));
   return (
     <div className="chart-wrap">
-      <div className="bar-chart" role="img" aria-label={`Grafik batang nilai pesanan harian selama ${daily.length} hari`}>
+      <div className={`bar-chart ${daily.length > 10 ? 'bar-chart--dense' : ''}`} role="img" aria-label={`Grafik batang nilai pesanan harian selama ${daily.length} hari`}>
         {daily.map((d) => {
           const h = Math.max(6, Math.round((d.value / maxVal) * 100));
           return (

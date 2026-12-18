@@ -260,8 +260,12 @@ export async function getPurchaseSummary(days = 30) {
       const json = await res.json();
       if (json.success && json.data) {
         const d = json.data;
+        const from = d.from || d.daily?.[0]?.date || '';
+        const to = d.to || d.daily?.[d.daily.length - 1]?.date || '';
         return {
           ...d,
+          from,
+          to,
           recentPurchases: (d.recentPurchases || []).map(normalizePurchase),
         };
       }

@@ -20,6 +20,7 @@ import OwnerOrders from './pages/owner/OwnerOrders';
 import OwnerOrderDetail from './pages/owner/OwnerOrderDetail';
 import OwnerReports from './pages/owner/OwnerReports';
 import KitchenDashboard from './pages/kitchen/KitchenDashboard';
+import KitchenPackages from './pages/kitchen/KitchenPackages';
 import OwnerIngredients from './pages/owner/OwnerIngredients';
 import OwnerPurchases from './pages/owner/OwnerPurchases';
 import OwnerUsers from './pages/owner/OwnerUsers';
@@ -81,6 +82,7 @@ export default function App() {
               <Route path="dapur" element={<KitchenLayout />}>
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<KitchenDashboard />} />
+                <Route path="packages" element={<KitchenPackages />} />
                 <Route path="purchases" element={<KitchenStock />} />
                 <Route path="*" element={<Navigate to="/dapur/dashboard" replace />} />
               </Route>

@@ -272,15 +272,23 @@ export default function KitchenDashboard() {
                       <span className="kitchen-schedule-sub">Jadwal pesanan dibutuhkan</span>
                     </div>
                     {isToday && (
-                      <span className="kitchen-badge-today">🔥 HARI INI</span>
+                      <span className="kitchen-badge-today">
+                        <Icon name="flame" size={12} />
+                        HARI INI
+                      </span>
                     )}
                   </div>
 
-                  {/* Daftar Menu & Jumlah Porsi */}
+                  {/* Daftar Menu Ringkas & 1 Toggle Rincian Isi Paket */}
                   <div className="kitchen-menu-box">
                     {(o.lines || []).map((l, idx) => (
                       <div key={idx} className="kitchen-menu-item">
-                        <span className="kitchen-menu-name" title={l.name}>{l.name}</span>
+                        <div className="kitchen-menu-title-wrap">
+                          <span className="kitchen-menu-name" title={l.name}>{l.name}</span>
+                          {l.packaging && (
+                            <span className="kitchen-pkg-pack-tag">{l.packaging}</span>
+                          )}
+                        </div>
                         <span className="kitchen-menu-qty">{l.qty} porsi</span>
                       </div>
                     ))}
@@ -288,6 +296,28 @@ export default function KitchenDashboard() {
                       <span>Total Porsi</span>
                       <span className="kitchen-menu-total-val">{totalPortions} Porsi</span>
                     </div>
+                    {(o.lines || []).some((l) => Array.isArray(l.packageItems) && l.packageItems.length > 0) && (
+                      <details className="kitchen-pkg-details">
+                        <summary className="kitchen-pkg-summary">
+                          Rincian isi paket
+                        </summary>
+                        <div className="kitchen-pkg-breakdown-list">
+                          {(o.lines || []).map((l, idx) => (
+                            Array.isArray(l.packageItems) && l.packageItems.length > 0 ? (
+                              <div key={idx} className="kitchen-pkg-breakdown-row">
+                                <span className="kitchen-pkg-breakdown-title">
+                                  {l.name}
+                                  {l.packaging ? ` (${l.packaging})` : ''}
+                                </span>
+                                <span className="kitchen-pkg-breakdown-items">
+                                  {l.packageItems.join(' · ')}
+                                </span>
+                              </div>
+                            ) : null
+                          ))}
+                        </div>
+                      </details>
+                    )}
                   </div>
 
                   {/* Catatan Khusus Pelanggan (HANYA dirender jika ada catatan) */}
@@ -455,63 +485,82 @@ export default function KitchenDashboard() {
                 </div>
               )}
 
-              {/* Rincian Menu & Jumlah Porsi */}
+              {/* Rincian Menu, Kemasan & Isi Tiap Paket */}
               <div>
-                <h3 style={{ fontSize: '0.98rem', marginBottom: 6 }}>Daftar Menu &amp; Porsi yang Harus Disiapkan</h3>
-                <div
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)',
-                    background: 'var(--color-surface-subtle)',
-                  }}
-                >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <h3 className="kitchen-modal-section-title">Daftar Menu &amp; Rincian Isi Paket</h3>
+                <div className="kitchen-detail-menu-box">
+                  <div className="kitchen-detail-pkg-list">
                     {(selectedOrder.lines || []).map((l, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          fontSize: '0.88rem',
-                          padding: '4px 0',
-                          borderBottom: idx < (selectedOrder.lines || []).length - 1 ? '1px dashed var(--color-border)' : 0,
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontWeight: 600 }}>{l.name}</div>
-                          <span className="muted" style={{ fontSize: '0.76rem' }}>
-                            Kategori: {l.category === 'nasi-box' ? 'Nasi Kotak' : 'Snack Box'}
+                      <div key={idx} className="kitchen-detail-pkg">
+                        <div className="kitchen-detail-pkg-head">
+                          <div>
+                            <div className="kitchen-detail-pkg-name">{l.name}</div>
+                            <div className="kitchen-detail-pkg-meta">
+                              <span>{l.category === 'nasi-box' ? 'Nasi Kotak' : 'Snack Box'}</span>
+                              {l.packaging && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="kitchen-detail-pack-badge">
+                                    <Icon name="box" size={12} />
+                                    {l.packaging}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <span className="kitchen-detail-qty-pill">
+                            {l.qty} Porsi
                           </span>
                         </div>
-                        <span
-                          style={{
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: 4,
-                            background: 'var(--color-surface)',
-                            border: '1px solid var(--color-border)',
-                            fontSize: '0.84rem',
-                          }}
-                        >
-                          {l.qty} Porsi
-                        </span>
+
+                        {Array.isArray(l.packageItems) && l.packageItems.length > 0 ? (
+                          <div className="kitchen-detail-pkg-body">
+                            <span className="kitchen-detail-items-label">
+                              Isi per kotak ({l.packageItems.length} komponen · siapkan ×{l.qty}):
+                            </span>
+                            <ul className="kitchen-detail-items" aria-label={`Komponen ${l.name}`}>
+                              {l.packageItems.map((comp, cIdx) => (
+                                <li key={cIdx}>{comp}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : (
+                          <p className="kitchen-detail-no-items">
+                            Rincian isi paket belum tersedia pada master produk.
+                          </p>
+                        )}
                       </div>
                     ))}
                   </div>
 
-                  <div
-                    style={{
-                      marginTop: 8,
-                      paddingTop: 8,
-                      borderTop: '1px solid var(--color-border)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontWeight: 700,
-                      fontSize: '0.92rem',
-                    }}
-                  >
+                  {/* Rekap Kebutuhan Kemasan */}
+                  {(() => {
+                    const packSummary = (selectedOrder.lines || []).reduce((acc, l) => {
+                      if (!l.packaging) return acc;
+                      acc[l.packaging] = (acc[l.packaging] || 0) + (l.qty || 0);
+                      return acc;
+                    }, {});
+                    const packEntries = Object.entries(packSummary);
+                    if (packEntries.length === 0) return null;
+                    return (
+                      <div className="kitchen-pack-summary">
+                        <span className="kitchen-pack-summary-label">
+                          <Icon name="box" size={14} />
+                          Kebutuhan Kemasan:
+                        </span>
+                        <ul className="kitchen-pack-summary-list">
+                          {packEntries.map(([packName, count]) => (
+                            <li key={packName}>
+                              <span>{packName}</span>
+                              <strong>{count}</strong>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="kitchen-detail-total-row">
                     <span>Total Seluruh Porsi</span>
                     <span>
                       {(selectedOrder.lines || []).reduce((s, l) => s + (l.qty || 0), 0)} Porsi

@@ -3567,8 +3567,81 @@ input[type="search"]::-ms-reveal {
 }
 
 .owner-period {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.owner-period-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.owner-period-select,
+.purchase-item-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-main);
+  font-family: inherit;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2376635F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 16px 16px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.owner-period-select {
+  height: 40px;
+  min-width: 170px;
+  padding: 0 36px 0 14px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.owner-period-select--compact {
+  height: 36px;
+  min-width: 128px;
+  font-size: 0.84rem;
+}
+
+.owner-period-select:hover,
+.purchase-item-select:hover {
+  border-color: rgba(185, 28, 28, 0.45);
+}
+
+.owner-period-select:focus-visible,
+.purchase-item-select:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14);
+}
+
+[data-theme="dark"] .owner-period-select,
+[data-theme="dark"] .purchase-item-select {
+  background-color: #241816;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #FFF7ED;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23E7D7CD' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+
+[data-theme="dark"] .owner-period-select option,
+[data-theme="dark"] .purchase-item-select option,
+[data-theme="dark"] .purchase-item-select optgroup {
+  background-color: #241816;
+  color: #FFF7ED;
+}
+
+.owner-period-select option,
+.purchase-item-select option,
+.purchase-item-select optgroup {
+  background-color: var(--color-surface);
+  color: var(--color-text-main);
 }
 
 /* KPI Grid */
@@ -7938,7 +8011,6 @@ input[type="search"]::-ms-reveal {
   background: rgba(185, 28, 28, 0.08);
 }
 
-[data-theme="light"] .tracking-multilist-title,
 [data-theme="light"] .tracking-info-col h3,
 [data-theme="light"] .tracking-items-section h3,
 [data-theme="light"] .line-item-main strong,
@@ -7955,8 +8027,7 @@ input[type="search"]::-ms-reveal {
 }
 
 [data-theme="light"] .tracking-info-col,
-[data-theme="light"] .tracking-items-section,
-[data-theme="light"] .tracking-multi-item {
+[data-theme="light"] .tracking-items-section {
   background: #FAF6F0;
   border-color: #EADDD4;
   color: #211614;
@@ -8060,54 +8131,142 @@ input[type="search"]::-ms-reveal {
 }
 
 .tracking-multilist {
-  padding: 18px 20px;
-  margin-bottom: 20px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
   background: #1E1412;
   border: 1px solid rgba(253, 186, 116, 0.2);
-  border-radius: 18px;
+  border-radius: 14px;
 }
 
 .tracking-multilist-title {
-  font-size: 1rem;
-  color: #FFFFFF;
-  margin: 0 0 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: rgba(255, 247, 237, 0.65);
+  margin: 0 0 8px;
 }
 
 .tracking-multilist-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .tracking-multi-item {
-  background: #251917;
-  border: 1px solid rgba(253, 186, 116, 0.18);
-  border-radius: 12px;
-  padding: 10px 14px;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 7px 12px;
   text-align: left;
   cursor: pointer;
-  color: #FFFFFF;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  color: #FFF7ED;
+  font-family: inherit;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.tracking-multi-item:hover,
+.tracking-multi-item:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.tracking-multi-item:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .tracking-multi-item.is-selected {
-  border-color: var(--color-orange);
-  background: rgba(249, 115, 22, 0.14);
+  border-color: var(--color-primary);
+  background: rgba(185, 28, 28, 0.16);
+  box-shadow: 0 0 0 1px rgba(185, 28, 28, 0.35);
 }
 
 .multi-item-top {
-  display: flex;
-  justify-content: space-between;
+  display: inline-flex;
   align-items: center;
-  margin-bottom: 4px;
+  gap: 6px;
+}
+
+.multi-item-code {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.multi-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #9CA3AF;
+}
+
+.multi-status-dot--warning {
+  background: #D97706;
+}
+
+.multi-status-dot--info {
+  background: #2563EB;
+}
+
+.multi-status-dot--orange {
+  background: #EA580C;
+}
+
+.multi-status-dot--success {
+  background: #16A34A;
+}
+
+.multi-status-dot--error {
+  background: #DC2626;
 }
 
 .multi-item-sub {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  line-height: 1.25;
   color: rgba(255, 247, 237, 0.65);
+  white-space: nowrap;
+}
+
+.multi-item-sep {
+  opacity: 0.45;
+}
+
+.multi-item-price {
+  font-weight: 600;
+}
+
+[data-theme="light"] .tracking-multilist-title {
+  color: #76635F;
+}
+
+[data-theme="light"] .tracking-multi-item {
+  background: #FAF6F0;
+  border-color: #E7DBD2;
+  color: #211614;
+}
+
+[data-theme="light"] .tracking-multi-item:hover {
+  background: #F4ECE4;
+  border-color: #CBB9AC;
+}
+
+[data-theme="light"] .tracking-multi-item.is-selected {
+  background: rgba(185, 28, 28, 0.06);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px rgba(185, 28, 28, 0.18);
+}
+
+[data-theme="light"] .tracking-multi-item.is-selected .multi-item-code {
+  color: var(--color-primary);
 }
 
 .tracking-card {
@@ -9962,6 +10121,103 @@ input[type="search"]::-ms-reveal {
   color: var(--color-text-muted);
 }
 
+/* Riwayat Pembelian Tim Dapur — Tata Letak Kompak & Minimalis */
+.kitchen-purchases-page {
+  gap: 14px;
+}
+
+.kitchen-purchases-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kitchen-purchase-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 12px 18px;
+  border-radius: 14px;
+  align-items: center;
+}
+
+.kitchen-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: 16px;
+  border-left: 1px solid var(--color-border);
+}
+
+.kitchen-summary-item:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+.kitchen-summary-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-muted);
+}
+
+.kitchen-summary-val {
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-main);
+  line-height: 1.25;
+}
+
+.kitchen-summary-val--accent {
+  color: var(--brand-red);
+}
+
+[data-theme="dark"] .kitchen-summary-val--accent {
+  color: #FCA5A5;
+}
+
+.kitchen-purchase-toolbar {
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+
+.kitchen-purchase-toolbar .owner-filter-row {
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.kitchen-purchase-toolbar .search {
+  flex: 1 1 260px;
+  max-width: none;
+  min-width: 200px;
+  height: 40px;
+}
+
+.kitchen-purchase-toolbar .date-filters input[type="date"] {
+  height: 40px;
+}
+
+@media (max-width: 640px) {
+  .kitchen-purchase-summary {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .kitchen-summary-item {
+    padding-inline: 0;
+    padding-top: 10px;
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .kitchen-summary-item:first-child {
+    padding-top: 0;
+    border-top: none;
+  }
+}
+
 /* Area Filter Terpadu */
 .kitchen-filter-panel {
   display: flex;
@@ -10060,6 +10316,7 @@ input[type="search"]::-ms-reveal {
 .kitchen-cards-grid {
   display: grid;
   grid-template-columns: 1fr;
+  align-items: start;
   gap: 16px;
 }
 
@@ -10085,7 +10342,6 @@ input[type="search"]::-ms-reveal {
   padding: 18px 20px;
   box-shadow: var(--shadow-sm);
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-  height: 100%;
 }
 
 .kitchen-card:hover {
@@ -10160,6 +10416,7 @@ input[type="search"]::-ms-reveal {
 .kitchen-badge-today {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 2px 7px;
   border-radius: 4px;
   font-size: 0.72rem;
@@ -10401,6 +10658,513 @@ input[type="search"]::-ms-reveal {
   .kitchen-modal-foot {
     padding: 14px 16px;
   }
+
+  .kitchen-pkg-select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* ==========================================================================
+   Rincian Isi Paket Dapur (Kartu Tiket, Modal Rincian, & Halaman Panduan)
+   ========================================================================== */
+.kitchen-menu-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.kitchen-pkg-pack-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: var(--color-cream-soft);
+  color: var(--color-primary-text);
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .kitchen-pkg-pack-tag {
+  background: rgba(249, 115, 22, 0.14);
+  color: #FDBA74;
+  border-color: rgba(249, 115, 22, 0.28);
+}
+
+/* Native Disclosure Ringkas (1 per Tiket Dapur) */
+.kitchen-pkg-details {
+  margin-top: 2px;
+}
+
+.kitchen-pkg-summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  user-select: none;
+  padding: 3px 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.kitchen-pkg-summary::-webkit-details-marker {
+  display: none;
+}
+
+.kitchen-pkg-summary::before {
+  content: "";
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  flex-shrink: 0;
+  border-inline-end: 1.8px solid currentColor;
+  border-block-end: 1.8px solid currentColor;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.kitchen-pkg-details[open] > .kitchen-pkg-summary::before {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.kitchen-pkg-summary:hover {
+  background: var(--color-surface-subtle);
+}
+
+.kitchen-pkg-summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.kitchen-pkg-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.kitchen-pkg-details:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kitchen-pkg-summary::before {
+    transition: transform 0.2s ease;
+  }
+
+  .kitchen-pkg-details::details-content {
+    transition: block-size 0.22s ease, content-visibility 0.22s ease, display 0.22s ease;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.kitchen-pkg-breakdown-list {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kitchen-pkg-breakdown-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.kitchen-pkg-breakdown-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.kitchen-pkg-breakdown-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1.3;
+}
+
+.kitchen-pkg-breakdown-items {
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+/* Modal Rincian Pesanan — Daftar Menu & Rincian Isi Paket */
+.kitchen-modal-section-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: var(--color-text-main);
+}
+
+.kitchen-detail-menu-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kitchen-detail-pkg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kitchen-detail-pkg {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kitchen-detail-pkg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kitchen-detail-pkg-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1.25;
+}
+
+.kitchen-detail-pkg-meta {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.kitchen-detail-pack-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--color-primary-text);
+}
+
+[data-theme="dark"] .kitchen-detail-pack-badge {
+  color: #FDBA74;
+}
+
+.kitchen-detail-qty-pill {
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--color-cream-soft);
+  color: var(--color-primary-text);
+  border: 1px solid var(--color-border);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .kitchen-detail-qty-pill {
+  background: rgba(249, 115, 22, 0.16);
+  color: #FDBA74;
+  border-color: rgba(249, 115, 22, 0.3);
+}
+
+.kitchen-detail-pkg-body {
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kitchen-detail-items-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.kitchen-detail-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kitchen-detail-items li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-text-main);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 9px;
+}
+
+.kitchen-detail-items li::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--color-orange);
+  flex-shrink: 0;
+}
+
+.kitchen-detail-no-items {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.kitchen-pack-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.kitchen-pack-summary-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.kitchen-pack-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kitchen-pack-summary-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-main);
+}
+
+.kitchen-pack-summary-list strong {
+  color: var(--color-primary);
+}
+
+.kitchen-detail-total-row {
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--color-text-main);
+}
+
+/* ==========================================================================
+   Halaman Panduan Rincian Paket Dapur (/dapur/packages)
+   ========================================================================== */
+.kitchen-pkg-select {
+  min-width: 190px;
+}
+
+.kitchen-pkg-group {
+  margin-bottom: 28px;
+}
+
+.kitchen-pkg-group:last-child {
+  margin-bottom: 0;
+}
+
+.kitchen-pkg-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 720px) {
+  .kitchen-pkg-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1140px) {
+  .kitchen-pkg-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.kitchen-pkg-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  height: 100%;
+}
+
+.kitchen-pkg-card:hover {
+  border-color: var(--color-orange);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.kitchen-pkg-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.kitchen-pkg-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1.25;
+}
+
+.kitchen-pkg-card-cat {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.kitchen-pkg-card-pack {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--color-cream-soft);
+  color: var(--color-primary-text);
+  border: 1px solid var(--color-border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .kitchen-pkg-card-pack {
+  background: rgba(249, 115, 22, 0.16);
+  color: #FDBA74;
+  border-color: rgba(249, 115, 22, 0.3);
+}
+
+.kitchen-pkg-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.kitchen-pkg-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.kitchen-pkg-count {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--color-text-main);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.73rem;
+}
+
+.kitchen-pkg-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 7px;
+}
+
+.kitchen-pkg-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--color-text-main);
+  line-height: 1.25;
+}
+
+.kitchen-pkg-check-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  background: rgba(249, 115, 22, 0.14);
+  color: var(--color-orange);
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .kitchen-pkg-check-icon {
+  background: rgba(249, 115, 22, 0.22);
+  color: #FDBA74;
 }
 
 /* ==========================================================================
@@ -10522,9 +11286,20 @@ input[type="search"]::-ms-reveal {
 
 .purchase-item-row {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) 88px 132px 110px 38px;
+  grid-template-columns: minmax(220px, 1fr) 98px 132px 110px 38px;
   gap: 8px;
   align-items: center;
+}
+
+.purchase-item-select {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 34px 0 12px;
+  border-radius: 6px;
+  font-size: 0.86rem;
+  font-weight: 500;
 }
 
 .purchase-mobile-label {
@@ -10713,6 +11488,7 @@ input[type="search"]::-ms-reveal {
   white-space: nowrap;
 }
 
+.admin-table tbody th,
 .admin-table tbody td {
   padding: 12px 14px;
   border-bottom: 1px solid var(--color-border);
@@ -10721,10 +11497,17 @@ input[type="search"]::-ms-reveal {
   font-size: 0.84rem;
 }
 
+.admin-table tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.admin-table tbody tr:last-child th,
 .admin-table tbody tr:last-child td {
   border-bottom: none;
 }
 
+.admin-table tbody tr:hover th,
 .admin-table tbody tr:hover td {
   background: color-mix(in oklab, var(--color-orange) 5%, var(--color-surface));
 }
@@ -10832,6 +11615,75 @@ input[type="search"]::-ms-reveal {
   background: rgba(220, 38, 38, 0.25);
   border-color: rgba(248, 113, 113, 0.6);
   color: #fca5a5;
+}
+
+.admin-orders-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.admin-orders-filter-grid .filter-select-wrap {
+  min-width: 0;
+  width: 100%;
+}
+
+.admin-table--orders thead th {
+  padding: 10px 12px;
+}
+
+.admin-table--orders tbody th,
+.admin-table--orders tbody td {
+  padding: 10px 12px;
+}
+
+.admin-code-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0 0 2px;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  cursor: pointer;
+  display: inline-block;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.admin-code-btn:hover {
+  text-decoration: underline;
+}
+
+.admin-code-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+[data-theme="dark"] .admin-code-btn {
+  color: #FCA5A5;
+}
+
+.admin-total-val {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-main);
+}
+
+.admin-status-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.admin-actions-cell--end {
+  justify-content: flex-end;
+  width: 100%;
 }
 
 /* Prevent modal tables from being broken into vertical block cards by mobile container queries */

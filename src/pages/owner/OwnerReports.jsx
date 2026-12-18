@@ -9,6 +9,8 @@ import {
   getPurchaseSummary,
   getPurchases,
   PERIODS,
+  periodLabel,
+  periodShortLabel,
 } from '../../services/api';
 import { ORDER_STATUSES } from '../../data/orderStatus';
 import { categoryLabel } from '../../data/products';
@@ -53,18 +55,27 @@ export default function OwnerReports() {
     <div className="owner-page">
       <header className="owner-page-head">
         <div>
-          <h1>Laporan Operasional &amp; Keuangan ({days} Hari Terakhir)</h1>
+          <h1>Laporan Operasional &amp; Keuangan ({periodLabel(days)})</h1>
           <p className="muted">
             Analisis performa penjualan pesanan pelanggan serta rekapitulasi pengeluaran belanja bahan baku aktual.
           </p>
         </div>
-        <div className="owner-period" role="group" aria-label="Pilih rentang periode laporan">
-          {PERIODS.map((p) => (
-            <button key={p.id} type="button" className="chip" aria-pressed={days === p.days} onClick={() => setDays(p.days)}>
-              {p.label} terakhir
-            </button>
-          ))}
-        </div>
+        {activeTab !== 'ai-sales' && (
+          <div className="owner-period">
+            <label htmlFor="owner-reports-period" className="owner-period-label">Periode</label>
+            <select
+              id="owner-reports-period"
+              className="owner-period-select"
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}
+              aria-label="Pilih rentang periode laporan"
+            >
+              {PERIODS.map((p) => (
+                <option key={p.id} value={p.days}>{p.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
       </header>
 
       {/* Tab Navigasi Laporan */}
@@ -116,7 +127,7 @@ export default function OwnerReports() {
                 <article className="panel fin-card">
                   <div className="fin-head">
                     <div>
-                      <span className="fin-label">Total Nilai Pesanan ({s.days} Hari)</span>
+                      <span className="fin-label">Total Nilai Pesanan ({periodShortLabel(s.days)})</span>
                       <strong className="fin-val">{rupiah(s.estimatedValue)}</strong>
                     </div>
                     <span className="kpi-ic kpi-ic--orange"><Icon name="wallet" size={18} /></span>
@@ -143,7 +154,7 @@ export default function OwnerReports() {
               <section className="panel owner-card" aria-labelledby="trend30-title" style={{ marginTop: 20 }}>
                 <div className="owner-card-head">
                   <div>
-                    <h2 id="trend30-title">Tren Nilai Pesanan &amp; Volume Harian ({s.days} Hari)</h2>
+                    <h2 id="trend30-title">Tren Nilai Pesanan &amp; Volume Harian ({periodShortLabel(s.days)})</h2>
                     <p className="muted">Setiap batang menunjukkan total nilai pesanan aktif per tanggal masuk.</p>
                   </div>
                   <span className="muted">Rata-rata / pesanan: <strong>{rupiah(s.averageValue)}</strong></span>
@@ -201,7 +212,7 @@ export default function OwnerReports() {
                 <section className="panel owner-card" aria-labelledby="st-rep-title">
                   <div className="owner-card-head">
                     <div>
-                      <h2 id="st-rep-title">Rekapitulasi Status ({s.days} Hari)</h2>
+                      <h2 id="st-rep-title">Rekapitulasi Status ({periodShortLabel(s.days)})</h2>
                       <p className="muted">Ringkasan jumlah pesanan menurut tahapan pemrosesan.</p>
                     </div>
                   </div>
@@ -249,7 +260,7 @@ export default function OwnerReports() {
                 <article className="panel fin-card">
                   <div className="fin-head">
                     <div>
-                      <span className="fin-label">Total Belanja Bahan ({pSummary.days} Hari)</span>
+                      <span className="fin-label">Total Belanja Bahan ({periodShortLabel(pSummary.days)})</span>
                       <strong className="fin-val" style={{ color: 'var(--brand-red)' }}>
                         {rupiah(pSummary.totalSpent)}
                       </strong>
@@ -435,25 +446,16 @@ export default function OwnerReports() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
                 <div>
-                  <label className="form-label" style={{ fontSize: 12, marginBottom: 4, display: 'block' }}>Jenis Periode</label>
-                  <div className="chips">
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={aiPeriodType === 'monthly'}
-                      onClick={() => setAiPeriodType('monthly')}
-                    >
-                      Bulanan
-                    </button>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-pressed={aiPeriodType === 'yearly'}
-                      onClick={() => setAiPeriodType('yearly')}
-                    >
-                      Tahunan
-                    </button>
-                  </div>
+                  <label htmlFor="ai-sales-period-type" className="form-label" style={{ fontSize: 12, marginBottom: 4, display: 'block' }}>Jenis Periode</label>
+                  <select
+                    id="ai-sales-period-type"
+                    className="owner-period-select owner-period-select--compact"
+                    value={aiPeriodType}
+                    onChange={(e) => setAiPeriodType(e.target.value)}
+                  >
+                    <option value="monthly">Bulanan</option>
+                    <option value="yearly">Tahunan</option>
+                  </select>
                 </div>
 
                 <div>

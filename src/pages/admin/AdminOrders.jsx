@@ -345,7 +345,7 @@ export default function AdminOrders() {
 
       {/* Filter Panel */}
       <div className="owner-card" style={{ marginBottom: 20, padding: 16 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+        <div className="admin-orders-filter-grid">
           {/* Search */}
           <div>
             <label className="form-label" style={{ fontSize: 12, marginBottom: 4, display: 'block' }}>Cari Kode / Pelanggan</label>
@@ -433,76 +433,89 @@ export default function AdminOrders() {
       {/* Orders Table */}
       <div className="owner-card admin-table-card">
         <div className="admin-table-container">
-          <table className="admin-table">
+          <table className="admin-table admin-table--orders">
             <thead>
               <tr>
-                <th style={{ width: '160px' }}>Kode Pesanan</th>
-                <th style={{ minWidth: '180px' }}>Nama Pelanggan</th>
-                <th style={{ width: '120px' }}>Tanggal Pesanan</th>
-                <th style={{ width: '170px' }}>Jadwal Pengambilan</th>
-                <th className="text-right" style={{ width: '140px' }}>Total Pesanan</th>
-                <th className="text-center" style={{ width: '170px' }}>Status Pesanan</th>
-                <th className="text-center" style={{ width: '110px' }}>Status Pembayaran</th>
-                <th className="text-center" style={{ width: '190px' }}>Aksi</th>
+                <th>Pesanan</th>
+                <th>Jadwal</th>
+                <th className="text-right">Total</th>
+                <th>Status</th>
+                <th className="text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
               {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '36px 16px' }} className="muted">
+                  <td colSpan={5} style={{ textAlign: 'center', padding: '36px 16px' }} className="muted">
                     Tidak ada pesanan yang sesuai filter.
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map(o => (
-                  <tr key={o.id}>
-                    <th scope="row">
-                      <span className="admin-code">{o.id}</span>
-                    </th>
-                    <td data-label="Nama Pelanggan">
-                      <div className="admin-customer-name">{o.customerName}</div>
-                      <div className="admin-customer-sub">{o.customerPhone}</div>
-                    </td>
-                    <td data-label="Tanggal Pesanan" style={{ whiteSpace: 'nowrap' }}>{formatDateShort(o.orderDate)}</td>
-                    <td data-label="Jadwal Pengambilan" style={{ whiteSpace: 'nowrap' }}>
-                      <div className="admin-customer-name">{formatDateShort(o.pickupDate)}</div>
-                      <div className="admin-cell-sub">{o.pickupTime} WITA</div>
-                    </td>
-                    <td data-label="Total Pesanan" className="text-right" style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{rupiah(o.total)}</td>
-                    <td data-label="Status Pesanan" className="text-center mobile-card-status"><AdminStatusBadge status={o.status} /></td>
-                    <td data-label="Status Pembayaran" className="text-center mobile-card-status"><PaymentBadge status={o.paymentStatus} /></td>
-                    <td data-label="Aksi" className="text-center mobile-card-actions" style={{ whiteSpace: 'nowrap' }}>
-                      <div className="admin-actions-cell">
+                filteredOrders.map(o => {
+                  const totalPortions = (o.items || []).reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
+                  return (
+                    <tr key={o.id}>
+                      <th scope="row">
                         <button
                           type="button"
-                          className="btn btn-outline btn-xs"
+                          className="admin-code-btn"
                           onClick={() => setActiveOrder(o)}
                         >
-                          Detail
+                          {o.id}
                         </button>
-                        {isReadyForPickup(o.status) && (
+                        <div className="admin-customer-name">{o.customerName}</div>
+                        <div className="admin-customer-sub">{o.customerPhone}</div>
+                      </th>
+                      <td data-label="Jadwal" style={{ whiteSpace: 'nowrap' }}>
+                        <div className="admin-customer-name">{formatDateShort(o.pickupDate)}</div>
+                        <div className="admin-cell-sub">{o.pickupTime} WITA</div>
+                        {o.orderDate && o.orderDate !== o.pickupDate && (
+                          <div className="admin-cell-sub">Pesan: {formatDateShort(o.orderDate)}</div>
+                        )}
+                      </td>
+                      <td data-label="Total" className="text-right" style={{ whiteSpace: 'nowrap' }}>
+                        <div className="admin-total-val">{rupiah(o.total)}</div>
+                        <div className="admin-cell-sub">{totalPortions} kotak</div>
+                      </td>
+                      <td data-label="Status" className="mobile-card-status">
+                        <div className="admin-status-stack">
+                          <AdminStatusBadge status={o.status} size="sm" />
+                          <PaymentBadge status={o.paymentStatus} size="sm" />
+                        </div>
+                      </td>
+                      <td data-label="Aksi" className="text-right mobile-card-actions" style={{ whiteSpace: 'nowrap' }}>
+                        <div className="admin-actions-cell admin-actions-cell--end">
                           <button
                             type="button"
-                            className="btn btn-primary btn-xs admin-btn-complete"
-                            title="Tandai pesanan telah selesai diambil"
-                            onClick={() => openCompleteDialog(o)}
+                            className="btn btn-outline btn-xs"
+                            onClick={() => setActiveOrder(o)}
                           >
-                            <Icon name="check" size={13} /> Selesai
+                            Detail
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          className="btn btn-xs admin-btn-delete"
-                          title="Hapus / Nonaktifkan pesanan dari tampilan website"
-                          aria-label="Nonaktifkan pesanan"
-                          onClick={() => openDeleteDialog(o)}
-                        >
-                          <Icon name="trash" size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          {isReadyForPickup(o.status) && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-xs admin-btn-complete"
+                              title="Tandai pesanan telah selesai diambil"
+                              onClick={() => openCompleteDialog(o)}
+                            >
+                              <Icon name="check" size={13} /> Selesai
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-xs admin-btn-delete"
+                            title="Hapus / Nonaktifkan pesanan dari tampilan website"
+                            aria-label="Nonaktifkan pesanan"
+                            onClick={() => openDeleteDialog(o)}
+                          >
+                            <Icon name="trash" size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

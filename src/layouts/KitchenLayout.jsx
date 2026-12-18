@@ -10,6 +10,7 @@ import { authHelper } from '../services/authHelper';
 
 const NAV = [
   { to: '/dapur/dashboard', label: 'Antrean Dapur', icon: 'flame' },
+  { to: '/dapur/packages', label: 'Rincian Paket', icon: 'box' },
   { to: '/dapur/purchases', label: 'Pembelian Bahan', icon: 'receipt' },
 ];
 

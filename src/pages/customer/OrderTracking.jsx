@@ -6,7 +6,7 @@ import { BlockSkeleton, EmptyState } from '../../components/States';
 import { useToast } from '../../components/ui/Toast';
 import { trackOrder, getOrder, getLastOrderId } from '../../services/api';
 import { TRACKING_STEPS, statusMeta } from '../../data/orderStatus';
-import { formatDate, formatDateTime, rupiah } from '../../utils/format';
+import { formatDate, formatDateShort, formatDateTime, rupiah } from '../../utils/format';
 import { CONFIG } from '../../config';
 
 export default function OrderTracking() {
@@ -147,25 +147,32 @@ export default function OrderTracking() {
       {/* Multiple Orders Found List */}
       {orders.length > 1 && (
         <section className="panel tracking-multilist" aria-label="Pilihan pesanan ditemukan">
-          <h2 className="tracking-multilist-title">Ditemukan {orders.length} Pesanan Terkait:</h2>
+          <h2 className="tracking-multilist-title">Ditemukan {orders.length} Pesanan Terkait</h2>
           <div className="tracking-multilist-grid">
-            {orders.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`tracking-multi-item${o?.id === item.id ? ' is-selected' : ''}`}
-                onClick={() => setSelectedOrder(item)}
-              >
-                <div className="multi-item-top">
-                  <strong>{item.id}</strong>
-                  <StatusBadge status={item.status} size="sm" />
-                </div>
-                <div className="multi-item-sub">
-                  <span>{formatDate(item.orderDate)}</span>
-                  <span>{rupiah(item.total)}</span>
-                </div>
-              </button>
-            ))}
+            {orders.map((item) => {
+              const meta = statusMeta(item.status);
+              const isSelected = o?.id === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`tracking-multi-item${isSelected ? ' is-selected' : ''}`}
+                  aria-pressed={isSelected}
+                  title={`${item.id} — ${meta.id}`}
+                  onClick={() => setSelectedOrder(item)}
+                >
+                  <span className="multi-item-top">
+                    <span className={`multi-status-dot multi-status-dot--${meta.tone}`} aria-hidden="true" />
+                    <strong className="multi-item-code">{item.id}</strong>
+                  </span>
+                  <span className="multi-item-sub">
+                    <span>{formatDateShort(item.orderDate)}</span>
+                    <span className="multi-item-sep" aria-hidden="true">·</span>
+                    <span className="multi-item-price">{rupiah(item.total)}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
