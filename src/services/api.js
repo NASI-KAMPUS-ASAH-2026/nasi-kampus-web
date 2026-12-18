@@ -470,6 +470,27 @@ export async function updateKitchenStatus(id, newStatus) {
   return updateOrderStatus(id, newStatus, { dpNotes: defaultNote });
 }
 
+/**
+ * Laporan AI Sales Reporting (Bulanan / Tahunan) melalui Express -> FastAPI
+ */
+export async function getAiSalesReport({ period_type = 'monthly', year, month } = {}) {
+  const params = new URLSearchParams();
+  params.set('period_type', period_type);
+  if (year) params.set('year', String(year));
+  if (period_type === 'monthly' && month) params.set('month', String(month));
+
+  const res = await fetch(`${API_BASE}/reports/ai-sales?${params.toString()}`, {
+    headers: { ...authHelper.getAuthHeaders() },
+  });
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.success) {
+    throw new Error(json.message || 'Gagal memuat laporan AI Sales Reporting.');
+  }
+
+  return json.data;
+}
+
 /* ------------------------------ Bahan & Pengelolaan Stok ------------------------------ */
 export * from './stockApi';
 

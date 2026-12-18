@@ -1,0 +1,28 @@
+{
+  "period_type": "monthly",
+  "year": 2026,
+  "month": 12,
+  "records": [
+    {
+      "order_id": "ORDER-001",
+      "order_date": "2026-12-01",
+      "status": "Selesai",
+      "qty": 10,
+      "unit_price": 15000
+    },
+    {
+      "order_id": "ORDER-002",
+      "order_date": "2026-11-28",
+      "status": "Selesai",
+      "qty": 10,
+      "unit_price": 15000
+    },
+    {
+      "order_id": "ORDER-003",
+      "order_date": "2026-12-05",
+      "status": "Dibatalkan",
+      "qty": 3,
+      "unit_price": 10000
+    }
+  ]
+}

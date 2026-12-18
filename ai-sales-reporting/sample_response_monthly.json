@@ -1,0 +1,46 @@
+{
+    "period_type": "monthly",
+    "period": "2026-12",
+    "summary": {
+        "total_orders": 2,
+        "total_products_sold": 19,
+        "total_revenue": 248000,
+        "canceled_orders": 1
+    },
+    "comparison": {
+        "current_period": "2026-12",
+        "previous_period": "2026-11",
+        "current": {
+            "total_orders": 2,
+            "total_products_sold": 19,
+            "total_revenue": 248000,
+            "canceled_orders": 1
+        },
+        "previous": {
+            "total_orders": 1,
+            "total_products_sold": 8,
+            "total_revenue": 120000,
+            "canceled_orders": 0
+        },
+        "growth": {
+            "orders": 100.0,
+            "products": 137.5,
+            "revenue": 106.67,
+            "canceled_orders": null
+        }
+    },
+    "business_insights": {
+        "details": {
+            "products": "Produk terjual naik 137.50% dibandingkan 2026-11.",
+            "revenue": "Nilai penjualan naik 106.67% dibandingkan 2026-11.",
+            "orders": "Pesanan selesai naik 100.00% dibandingkan 2026-11.",
+            "cancellations": "Pesanan dibatalkan meningkat dari 0 menjadi 1 (persentase pertumbuhan tidak dapat dihitung) dibandingkan 2026-11."
+        },
+        "conclusion": "Nilai penjualan pada 2026-12 meningkat dari Rp120.000 menjadi Rp248.000 dibandingkan 2026-11."
+    },
+    "business_recommendations": [
+        "Pertahankan ketersediaan stok produk untuk mengantisipasi peningkatan permintaan.",
+        "Pertahankan strategi penjualan yang berjalan dan evaluasi faktor yang mendukung peningkatan penjualan.",
+        "Evaluasi proses pemesanan dan konfirmasi pembayaran untuk mengurangi pembatalan."
+    ]
+}

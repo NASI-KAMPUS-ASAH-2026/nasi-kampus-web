@@ -4,6 +4,7 @@ import { BlockSkeleton, ErrorState } from '../../components/States';
 import { StatusBadge } from '../../components/ui/Badges';
 import { useAsync } from '../../hooks/useAsync';
 import {
+  getAiSalesReport,
   getOwnerSummary,
   getPurchaseSummary,
   getPurchases,
@@ -14,8 +15,12 @@ import { categoryLabel } from '../../data/products';
 import { formatDateShort, formatDayMonth, number, rupiah, rupiahShort } from '../../utils/format';
 
 export default function OwnerReports() {
-  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'purchases'
+  const now = new Date();
+  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'purchases' | 'ai-sales'
   const [days, setDays] = useState(30);
+  const [aiPeriodType, setAiPeriodType] = useState('monthly');
+  const [aiYear, setAiYear] = useState(now.getFullYear());
+  const [aiMonth, setAiMonth] = useState(now.getMonth() + 1);
 
   // Data Laporan Pesanan
   const { data: s, loading: ordersLoading, error: ordersError, reload: reloadOrders } = useAsync(
@@ -33,6 +38,12 @@ export default function OwnerReports() {
   const { data: allPurchases } = useAsync(
     () => getPurchases({}, { role: 'owner' }),
     []
+  );
+
+  // Data AI Sales Reporting (FastAPI)
+  const { data: aiReport, loading: aiLoading, error: aiError, reload: reloadAi } = useAsync(
+    () => getAiSalesReport({ period_type: aiPeriodType, year: aiYear, month: aiMonth }),
+    [aiPeriodType, aiYear, aiMonth]
   );
 
   const purchaseList = allPurchases || [];
@@ -79,6 +90,17 @@ export default function OwnerReports() {
           style={{ gap: 6 }}
         >
           <Icon name="receipt" size={16} /> Laporan Pembelian Bahan
+        </button>
+        <button
+          type="button"
+          className="chip"
+          role="tab"
+          aria-selected={activeTab === 'ai-sales'}
+          aria-pressed={activeTab === 'ai-sales'}
+          onClick={() => setActiveTab('ai-sales')}
+          style={{ gap: 6 }}
+        >
+          <Icon name="sparkle" size={16} /> AI Sales Reporting
         </button>
       </div>
 
@@ -401,6 +423,178 @@ export default function OwnerReports() {
                   </table>
                 </div>
               </section>
+            </>
+          )}
+        </>
+      )}
+
+      {/* ================= TAB 3: AI SALES REPORTING ================= */}
+      {activeTab === 'ai-sales' && (
+        <>
+          <section className="panel" style={{ padding: 16, marginBottom: 20 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+                <div>
+                  <label className="form-label" style={{ fontSize: 12, marginBottom: 4, display: 'block' }}>Jenis Periode</label>
+                  <div className="chips">
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={aiPeriodType === 'monthly'}
+                      onClick={() => setAiPeriodType('monthly')}
+                    >
+                      Bulanan
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={aiPeriodType === 'yearly'}
+                      onClick={() => setAiPeriodType('yearly')}
+                    >
+                      Tahunan
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="form-label" style={{ fontSize: 12, marginBottom: 4, display: 'block' }}>Tahun</label>
+                  <input
+                    type="number"
+                    min={2020}
+                    max={2100}
+                    className="form-control"
+                    value={aiYear}
+                    onChange={(e) => setAiYear(parseInt(e.target.value, 10) || now.getFullYear())}
+                    style={{ width: 100, padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)' }}
+                  />
+                </div>
+
+                {aiPeriodType === 'monthly' && (
+                  <div>
+                    <label className="form-label" style={{ fontSize: 12, marginBottom: 4, display: 'block' }}>Bulan</label>
+                    <select
+                      className="form-control"
+                      value={aiMonth}
+                      onChange={(e) => setAiMonth(parseInt(e.target.value, 10) || 1)}
+                      style={{ padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)' }}
+                    >
+                      {['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'].map((mName, idx) => (
+                        <option key={idx + 1} value={idx + 1}>{mName}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <button type="button" className="btn btn-outline btn-sm" onClick={reloadAi}>
+                Muat Ulang Analisis
+              </button>
+            </div>
+          </section>
+
+          {aiLoading && <BlockSkeleton h={360} label="Menganalisis penjualan dengan AI Sales Reporting" />}
+          {aiError && <ErrorState title="Gagal memuat AI Sales Reporting" message={aiError.message} onRetry={reloadAi} />}
+
+          {!aiLoading && !aiError && aiReport && (
+            <>
+              <section className="report-fin-grid" aria-label="Ringkasan AI Sales Reporting">
+                <article className="panel fin-card">
+                  <div className="fin-head">
+                    <div>
+                      <span className="fin-label">Total Nilai Penjualan ({aiReport.period})</span>
+                      <strong className="fin-val">{rupiah(aiReport.summary?.total_revenue || 0)}</strong>
+                    </div>
+                    <span className="kpi-ic kpi-ic--orange"><Icon name="wallet" size={18} /></span>
+                  </div>
+                  <p className="fin-sub">
+                    {aiReport.comparison?.growth?.revenue != null
+                      ? `${aiReport.comparison.growth.revenue >= 0 ? '+' : ''}${aiReport.comparison.growth.revenue}% vs ${aiReport.comparison.previous_period}`
+                      : `Periode pembanding: ${aiReport.comparison?.previous_period || '-'}`}
+                  </p>
+                </article>
+
+                <article className="panel fin-card">
+                  <div className="fin-head">
+                    <div>
+                      <span className="fin-label">Pesanan Selesai</span>
+                      <strong className="fin-val">{number(aiReport.summary?.total_orders || 0)}</strong>
+                    </div>
+                    <span className="kpi-ic kpi-ic--ok"><Icon name="check" size={18} /></span>
+                  </div>
+                  <p className="fin-sub">
+                    {aiReport.comparison?.growth?.orders != null
+                      ? `${aiReport.comparison.growth.orders >= 0 ? '+' : ''}${aiReport.comparison.growth.orders}% vs ${aiReport.comparison.previous_period}`
+                      : `Periode pembanding: ${aiReport.comparison?.previous_period || '-'}`}
+                  </p>
+                </article>
+
+                <article className="panel fin-card">
+                  <div className="fin-head">
+                    <div>
+                      <span className="fin-label">Total Produk Terjual</span>
+                      <strong className="fin-val">{number(aiReport.summary?.total_products_sold || 0)} porsi</strong>
+                    </div>
+                    <span className="kpi-ic kpi-ic--warn"><Icon name="rice" size={18} /></span>
+                  </div>
+                  <p className="fin-sub">
+                    {aiReport.comparison?.growth?.products != null
+                      ? `${aiReport.comparison.growth.products >= 0 ? '+' : ''}${aiReport.comparison.growth.products}% vs ${aiReport.comparison.previous_period}`
+                      : `Periode pembanding: ${aiReport.comparison?.previous_period || '-'}`}
+                  </p>
+                </article>
+
+                <article className="panel fin-card">
+                  <div className="fin-head">
+                    <div>
+                      <span className="fin-label">Pesanan Dibatalkan</span>
+                      <strong className="fin-val">{number(aiReport.summary?.canceled_orders || 0)}</strong>
+                    </div>
+                    <span className="kpi-ic kpi-ic--err"><Icon name="close" size={18} /></span>
+                  </div>
+                  <p className="fin-sub">
+                    Sebelumnya: {number(aiReport.comparison?.previous?.canceled_orders || 0)} pesanan
+                  </p>
+                </article>
+              </section>
+
+              <div className="owner-report-grid" style={{ marginTop: 20 }}>
+                <section className="panel owner-card">
+                  <div className="owner-card-head">
+                    <div>
+                      <h2>Business Insights</h2>
+                      <span className="muted">Perbandingan {aiReport.comparison?.current_period} vs {aiReport.comparison?.previous_period}</span>
+                    </div>
+                  </div>
+                  {aiReport.business_insights?.conclusion && (
+                    <div style={{ padding: '12px 14px', borderRadius: 10, background: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)', marginBottom: 14, fontWeight: 600 }}>
+                      {aiReport.business_insights.conclusion}
+                    </div>
+                  )}
+                  <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.9rem' }}>
+                    {aiReport.business_insights?.details && Object.values(aiReport.business_insights.details).map((text, idx) => (
+                      <li key={idx}>{text}</li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section className="panel owner-card">
+                  <div className="owner-card-head">
+                    <div>
+                      <h2>Business Recommendations</h2>
+                      <span className="muted">Rekomendasi otomatis berbasis performa penjualan</span>
+                    </div>
+                  </div>
+                  {Array.isArray(aiReport.business_recommendations) && aiReport.business_recommendations.length > 0 ? (
+                    <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 10, fontSize: '0.9rem' }}>
+                      {aiReport.business_recommendations.map((rec, idx) => (
+                        <li key={idx}>{rec}</li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="muted">Belum ada rekomendasi untuk periode ini.</p>
+                  )}
+                </section>
+              </div>
             </>
           )}
         </>

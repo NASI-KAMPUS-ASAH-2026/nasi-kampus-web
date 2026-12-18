@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import MobileBottomNav from '../components/MobileBottomNav';
 import WhatsAppFAB from '../components/WhatsAppFAB';
+import AiChatWidget from '../components/AiChatWidget';
 
 /** Gulir ke atas saat pindah halaman (PUSH/REPLACE); saat Back/Forward (POP) biarkan browser memulihkan posisi. */
 export function useScrollToTopOnNavigate() {
@@ -28,6 +29,7 @@ export default function CustomerLayout() {
       </main>
       <Footer />
       <WhatsAppFAB />
+      <AiChatWidget />
       <MobileBottomNav />
     </div>
   );
