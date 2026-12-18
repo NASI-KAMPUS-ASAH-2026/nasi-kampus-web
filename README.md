@@ -99,3 +99,18 @@ Pengembangan model Machine Learning untuk klasifikasi prioritas pesanan UMKM Nas
 - Dataset: 500 data pesanan dari dataset Data Science.
 - File Model: random_forest_nasikampus.pkl - Model hasil training yang disimpan.
 - File ipynb: AI_Model_Nasi_Kampus_Samarinda.ipynb - Pengembangan model ML, mulai dari data preparation, training, evaluasi, hingga penyimpanan model.
+
+## 7. Pengujian Aplikasi (Full-Stack)
+
+Pengujian internal dilakukan pada alur pelanggan, dasbor internal (Admin, Pemilik, Tim Dapur), integrasi REST API (Express + Prisma + MySQL), serta integrasi layanan AI pada tampilan desktop (`1280px`) dan mobile (`390px`) untuk Mode Terang dan Mode Gelap.
+
+| Alur / Aspek Diuji | Skenario & Hasil Diharapkan | Hasil Aktual | Tindak Lanjut |
+| :--- | :--- | :--- | :--- |
+| **Pemesanan (Checkout → DB → WhatsApp)** | Pilih menu, isi data pemesan & tanggal, lalu kirim. Pesanan tersimpan di MySQL dengan kode unik dan tampil halaman sukses + tombol WA. | **Lulus.** Pesanan tersimpan (`NK-YYYYMM-XXXX`), total akurat, tombol WA aktif. | Tidak ada. |
+| **Validasi Input Form (Checkout & Login)** | Kirim form checkout dengan data kosong/format no. HP salah, serta login dengan kredensial tidak valid. Seharusnya ditolak dengan pesan jelas. | **Lulus.** Input ditolak dengan pesan error jelas dari frontend & backend (`express-validator`). | Tidak ada. |
+| **Sinkronisasi Status & Pelacakan Pesanan** | Admin verifikasi DP, Tim Dapur ubah status (`Sedang Dipersiapkan` → `Menunggu Jemputan`), lalu pelanggan melacak di `/lacak-pesanan`. | **Lulus.** Status, riwayat pesanan, dan daftar multi-pesanan pada nomor WA yang sama tampil sinkron. | Tombol daftar multi-pesanan diperkecil agar lebih minimalis; uji ulang lulus. |
+| **Antrean Dapur & Rincian Isi Paket** | Login Tim Dapur, buka `Rincian isi paket` di kartu tiket, buka modal `Rincian Pesanan`, serta cari/filter paket di `/dapur/packages`. | **Lulus.** Kemasan, isi tiap paket, dan rekap kebutuhan kemasan tampil akurat; filter kata kunci & kemasan berfungsi. | Kartu tiket diringkas menjadi 1 tombol lipat per kartu dengan tinggi independen; uji ulang lulus. |
+| **Hak Akses Peran (RBAC) & Read-Only Owner** | Login sebagai Pemilik (`/owner`), cek pesanan *read-only*, uji *Aktif/Nonaktif* bahan baku, dan uji akses rute peran lain. | **Lulus.** Pesanan tampil *read-only*, status bahan baku tersimpan di DB, akses lintas peran ditolak (`403`). | Tidak ada. |
+| **Penanganan Kegagalan Layanan AI** | Kirim pesan di widget **AI Ordering Assistant** saat service tidak aktif, lalu aktifkan kembali dan kirim ulang. | **Lulus.** Saat tidak aktif tampil *"Layanan AI sedang tidak tersedia."* tanpa crash; saat aktif jawaban panduan pemesanan tampil normal. | Tidak ada. |
+| **Responsivitas Mobile & Mode Terang/Gelap** | Uji seluruh halaman pelanggan dan dasbor pada desktop (`1280px`) & ponsel (`390px`), ganti tema, serta cek console browser. | **Lulus.** Bebas *horizontal overflow* di mobile, kontras terbaca di kedua tema, dan 0 error console. | Search bar mobile dan kontras teks Mode Terang sudah diperbaiki; uji ulang lulus. |
+
