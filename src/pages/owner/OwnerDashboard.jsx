@@ -320,6 +320,7 @@ export default function OwnerDashboard() {
             isOpen={isPurchaseModalOpen}
             onClose={() => setIsPurchaseModalOpen(false)}
             currentUser={{ role: 'owner', name: 'Bapak Bayu (Owner)', userId: 1 }}
+            allowReceiptUpload
             onSuccess={() => {
               reloadStock();
               reloadPurchases();

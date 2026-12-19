@@ -175,7 +175,7 @@ export default function KitchenStock() {
           )}
 
           {!purchasesLoading && !purchasesError && txList.length > 0 && (
-            <div className="panel admin-table-card">
+            <div className="panel owner-card">
               <div className="table-wrapper">
                 <table className="owner-table">
                   <thead>

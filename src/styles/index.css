@@ -7381,7 +7381,23 @@ input[type="search"]::-ms-reveal {
   }
 }
 
+.ai-chat-fab-wrap {
+  position: fixed;
+  bottom: 88px;
+  right: 20px;
+  z-index: 990;
+}
+
 @media (max-width: 767px) {
+  .ai-chat-fab-wrap {
+    bottom: 126px;
+    right: 12px;
+  }
+
+  .ai-chat-dialog {
+    max-height: calc(100dvh - 200px);
+  }
+
   .wa-fab-wrap {
     bottom: 74px; /* Nyaman di atas bar navigasi bawah mobile */
     right: 12px;
@@ -10316,7 +10332,7 @@ input[type="search"]::-ms-reveal {
 .kitchen-cards-grid {
   display: grid;
   grid-template-columns: 1fr;
-  align-items: start;
+  align-items: stretch;
   gap: 16px;
 }
 
@@ -10335,7 +10351,7 @@ input[type="search"]::-ms-reveal {
 .kitchen-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  height: 100%;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);

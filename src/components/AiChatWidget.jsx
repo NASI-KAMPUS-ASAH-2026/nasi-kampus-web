@@ -68,13 +68,14 @@ export default function AiChatWidget() {
   };
 
   return (
-    <div style={{ position: 'fixed', bottom: 88, right: 20, zIndex: 990 }}>
+    <div className="ai-chat-fab-wrap">
       {open && (
         <div
           role="dialog"
           aria-label="Asisten Pemesanan AI"
+          className="ai-chat-dialog"
           style={{
-            width: 'min(360px, calc(100vw - 32px))',
+            width: 'min(360px, calc(100vw - 24px))',
             height: 460,
             marginBottom: 12,
             borderRadius: 16,

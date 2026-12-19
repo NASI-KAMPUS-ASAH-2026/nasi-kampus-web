@@ -200,7 +200,7 @@ export default function OwnerPurchases() {
       )}
 
       {!loading && !error && list.length > 0 && (
-        <div className="panel admin-table-card">
+        <div className="panel owner-card">
           <div className="table-wrapper">
             <table className="owner-table">
               <thead>
@@ -345,6 +345,7 @@ export default function OwnerPurchases() {
         onClose={() => setIsFormOpen(false)}
         purchase={editingPurchase}
         currentUser={currentUser}
+        allowReceiptUpload
         onSuccess={reload}
       />
 

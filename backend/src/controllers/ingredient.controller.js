@@ -6,10 +6,16 @@ import prisma from '../config/database.js';
 import { generateIngredientCode } from '../utils/generateOrderId.js';
 
 export const INGREDIENT_CATEGORIES = [
+  'Bahan Pokok',
+  'Protein Hewani',
+  'Sayuran dan Bumbu',
+  'Bahan Pelengkap',
+  'Minuman dan Snack',
+  'Kemasan dan Perlengkapan',
+  'Lainnya',
   'Protein',
   'Sayuran',
   'Bumbu & Rempah',
-  'Bahan Pokok',
   'Kemasan & Pelengkap',
   'Minuman & Snack',
 ];
@@ -102,9 +108,12 @@ export async function createIngredient(req, res) {
       return res.status(400).json({ success: false, message: `Bahan dengan nama "${trimmedName}" sudah terdaftar.` });
     }
 
-    // Hitung nomor urut untuk generate code ING-XXX
-    const count = await prisma.ingredient.count();
-    const code = generateIngredientCode(count + 1);
+    // Hitung nomor urut berdasarkan ID terakhir untuk generate code ING-XXX yang aman dari bentrok
+    const lastIng = await prisma.ingredient.findFirst({
+      orderBy: { id: 'desc' },
+      select: { id: true },
+    });
+    const code = generateIngredientCode((lastIng?.id || 0) + 1);
 
     const newIngredient = await prisma.ingredient.create({
       data: {

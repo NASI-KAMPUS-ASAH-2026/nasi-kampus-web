@@ -283,7 +283,7 @@ export default function OwnerIngredients() {
       )}
 
       {!loading && !error && list.length > 0 && (
-        <div className="panel admin-table-card">
+        <div className="panel owner-card">
           <div className="table-wrapper">
             <table className="owner-table">
               <thead>
@@ -294,8 +294,7 @@ export default function OwnerIngredients() {
                   <th style={{ textAlign: 'center', width: 90 }}>Satuan</th>
                   <th style={{ textAlign: 'right', width: 165 }}>Harga Beli Terakhir</th>
                   <th style={{ textAlign: 'center', width: 135 }}>Terakhir Dibeli</th>
-                  <th style={{ textAlign: 'center', width: 115 }}>Status</th>
-                  <th style={{ textAlign: 'center', width: 185 }}>Aksi</th>
+                  <th style={{ textAlign: 'center', width: 110 }}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -339,47 +338,17 @@ export default function OwnerIngredients() {
                           {lastTx?.purchaseDate ? formatDateShort(lastTx.purchaseDate) : '—'}
                         </span>
                       </td>
-                      <td data-label="Status" className="mobile-card-status" style={{ textAlign: 'center' }}>
-                        {isActive ? (
-                          <span className="badge badge--success" style={{ fontSize: '0.8rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
-                            <Icon name="check" size={12} /> Aktif
-                          </span>
-                        ) : (
-                          <span className="badge badge--neutral" style={{ fontSize: '0.8rem', padding: '3px 10px', gap: 4, display: 'inline-flex', alignItems: 'center' }}>
-                            <Icon name="eyeOff" size={12} /> Nonaktif
-                          </span>
-                        )}
-                      </td>
                       <td data-label="Aksi" className="mobile-card-actions" style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-xs"
-                            onClick={() => handleOpenEdit(ing)}
-                            title="Edit informasi bahan"
-                            aria-label={`Edit ${ing.name}`}
-                            style={{ gap: 4, fontSize: '0.82rem' }}
-                          >
-                            <Icon name="edit" size={13} /> Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-xs"
-                            style={{
-                              gap: 4,
-                              fontSize: '0.82rem',
-                              color: isActive ? 'var(--color-warning)' : 'var(--color-success)',
-                              borderColor: isActive ? 'rgba(217, 119, 6, 0.35)' : 'rgba(22, 163, 74, 0.38)',
-                            }}
-                            disabled={isToggling}
-                            onClick={() => handleToggleStatus(ing)}
-                            title={isActive ? 'Nonaktifkan bahan dari pilihan pembelian' : 'Aktifkan kembali bahan ini'}
-                            aria-label={isActive ? `Nonaktifkan ${ing.name}` : `Aktifkan ${ing.name}`}
-                          >
-                            <Icon name={isToggling ? 'loader' : isActive ? 'eyeOff' : 'check'} size={13} />
-                            {isToggling ? 'Menyimpan...' : isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-xs"
+                          onClick={() => handleOpenEdit(ing)}
+                          title="Edit informasi bahan"
+                          aria-label={`Edit ${ing.name}`}
+                          style={{ gap: 4, fontSize: '0.82rem' }}
+                        >
+                          <Icon name="edit" size={13} /> Edit
+                        </button>
                       </td>
                     </tr>
                   );
