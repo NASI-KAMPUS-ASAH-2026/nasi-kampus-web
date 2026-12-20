@@ -1,12 +1,8 @@
 import 'dotenv/config';
 import { GoogleGenAI } from '@google/genai';
 
-const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-const isVertexExpressKey = apiKey.startsWith('AQ.');
-
 const ai = new GoogleGenAI({
-    apiKey,
-    ...(isVertexExpressKey ? { vertexai: true } : {}),
+    apiKey: (process.env.GEMINI_API_KEY || '').trim(),
 });
 
 async function generateWithRetry(prompt, maxRetries = 3) {
